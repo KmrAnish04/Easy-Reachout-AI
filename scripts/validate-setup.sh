@@ -92,29 +92,29 @@ echo ""
 # 3. Check environment files
 echo "🔐 Checking environment files..."
 
-if [ -f ".env" ]; then
-  check_pass ".env file exists"
+if [ -f "apps/api/.env" ]; then
+  check_pass "apps/api/.env file exists"
   
   # Check for required variables
-  if grep -q "DATABASE_URL=" .env; then
+  if grep -q "DATABASE_URL=" apps/api/.env; then
     check_pass "DATABASE_URL is set"
   else
     check_fail "DATABASE_URL not found in .env"
   fi
   
-  if grep -q "JWT_SECRET=" .env; then
+  if grep -q "JWT_SECRET=" apps/api/.env; then
     check_pass "JWT_SECRET is set"
   else
     check_fail "JWT_SECRET not found in .env"
   fi
 else
-  check_fail ".env file not found - copy from .env.example"
+  check_fail "apps/api/.env file not found - copy from .env.example"
 fi
 
-if [ -f ".env.example" ]; then
-  check_pass ".env.example exists"
+if [ -f "apps/api/.env.example" ]; then
+  check_pass "apps/api/.env.example exists"
 else
-  check_fail ".env.example not found"
+  check_fail "apps/api/.env.example not found"
 fi
 
 if [ -f "apps/web/.env.local" ]; then
