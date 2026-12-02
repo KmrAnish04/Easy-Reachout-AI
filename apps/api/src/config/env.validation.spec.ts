@@ -7,6 +7,7 @@ describe('validateEnv', () => {
       PORT: '3001',
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
     };
 
     const result = validateEnv(validConfig);
@@ -18,6 +19,7 @@ describe('validateEnv', () => {
     const config = {
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
     };
 
     const result = validateEnv(config);
@@ -29,6 +31,7 @@ describe('validateEnv', () => {
     const config = {
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
     };
 
     const result = validateEnv(config);
@@ -40,6 +43,7 @@ describe('validateEnv', () => {
     const invalidConfig = {
       NODE_ENV: 'development',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
     };
 
     expect(() => validateEnv(invalidConfig)).toThrow(
@@ -51,10 +55,11 @@ describe('validateEnv', () => {
     const invalidConfig = {
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'short',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
     };
 
     expect(() => validateEnv(invalidConfig)).toThrow(
-      '❌ Environment validation failed:\nJWT_SECRET: String must contain at least 32 character(s)',
+      '❌ Environment validation failed:\nJWT_SECRET: JWT_SECRET must be at least 32 characters',
     );
   });
 
@@ -68,7 +73,7 @@ describe('validateEnv', () => {
     );
     expect(() => validateEnv(invalidConfig)).toThrow('DATABASE_URL: Required');
     expect(() => validateEnv(invalidConfig)).toThrow(
-      'JWT_SECRET: String must contain at least 32 character(s)',
+      'JWT_SECRET: JWT_SECRET must be at least 32 characters',
     );
   });
 
@@ -77,12 +82,14 @@ describe('validateEnv', () => {
       NODE_ENV: 'production',
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
     };
 
     const configTest = {
       NODE_ENV: 'test',
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
     };
 
     expect(() => validateEnv(configProduction)).not.toThrow();
@@ -94,10 +101,47 @@ describe('validateEnv', () => {
       NODE_ENV: 'staging',
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
     };
 
     expect(() => validateEnv(invalidConfig)).toThrow(
       '❌ Environment validation failed:',
     );
+  });
+
+  it('should fail when JWT_REFRESH_SECRET is missing', () => {
+    const invalidConfig = {
+      NODE_ENV: 'development',
+      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
+      JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+    };
+
+    expect(() => validateEnv(invalidConfig)).toThrow(
+      '❌ Environment validation failed:\nJWT_REFRESH_SECRET: Required',
+    );
+  });
+
+  it('should fail when JWT_REFRESH_SECRET is too short', () => {
+    const invalidConfig = {
+      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
+      JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'short',
+    };
+
+    expect(() => validateEnv(invalidConfig)).toThrow(
+      '❌ Environment validation failed:\nJWT_REFRESH_SECRET: JWT_REFRESH_SECRET must be at least 32 characters',
+    );
+  });
+
+  it('should fail when both JWT secrets are missing', () => {
+    const invalidConfig = {
+      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/easyreachout',
+    };
+
+    expect(() => validateEnv(invalidConfig)).toThrow(
+      '❌ Environment validation failed:',
+    );
+    expect(() => validateEnv(invalidConfig)).toThrow('JWT_SECRET: Required');
+    expect(() => validateEnv(invalidConfig)).toThrow('JWT_REFRESH_SECRET: Required');
   });
 });

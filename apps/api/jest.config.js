@@ -1,4 +1,5 @@
 module.exports = {
+  preset: 'ts-jest',
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: 'src',
   testRegex: '.*\\.spec\\.ts$',
@@ -11,4 +12,7 @@ module.exports = {
   moduleNameMapper: {
     '^@easy-reachout-ai/shared$': '<rootDir>/../../packages/shared/src',
   },
+  transformIgnorePatterns: [
+    'node_modules/(?!(@nestjs/passport|@nestjs/jwt)/)',
+  ],
 };
