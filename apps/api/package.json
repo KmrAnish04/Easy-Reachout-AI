@@ -14,7 +14,8 @@
     "test:e2e": "jest --config ./jest-e2e.config.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "ai:sync-catalog": "ts-node -r tsconfig-paths/register src/ai/catalog/sync-catalog.ts"
   },
   "dependencies": {
     "@easy-reachout-ai/shared": "workspace:*",

@@ -10,9 +10,9 @@ The foundation every AI feature will run on: the app's own AI keys (platform mod
 
 ## Decisions
 
-- [ ] Providers on the app's own keys at launch. Default: **one** (pick which).
+- [x] Providers on the app's own keys at launch: **OpenAI**.
 - [ ] Providers for users' own keys. Default: **OpenAI, Anthropic, Google, custom OpenAI-compatible endpoint**.
-- [ ] Free monthly AI budget per user, in USD. Default: **_____ (you choose)**.
+- [x] Free monthly AI budget per user, in USD: **1.00**.
 - [ ] When a user's own key fails, fall back to the app's keys. Default: **off**.
 - [ ] Where the master encryption key lives. Default: **env var now, cloud KMS at real deployment**.
 
@@ -98,13 +98,13 @@ Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, 
 
 ## Step 2: Catalog and sync
 
-- [ ] `apps/api/src/ai/catalog/catalog.ts` lists providers, models and current prices. It's typed, with prices copied from each provider's pricing page.
-- [ ] `apps/api/src/ai/catalog/sync-catalog.ts`:
+- [x] `apps/api/src/ai/catalog/catalog.ts` lists providers, models and current prices. It's typed, with prices copied from each provider's pricing page.
+- [x] `apps/api/src/ai/catalog/sync-catalog.ts`:
   - It upserts providers and models.
   - When a price changed, it inserts a new price row.
   - It never deletes. A model missing from the file is reported, not removed.
-- [ ] Add a `pnpm --filter api ai:sync-catalog` script, and seed the `free` plan.
-- [ ] `AiCatalogService` loads the catalog into memory and has a refresh method.
+- [x] Add a `pnpm --filter api ai:sync-catalog` script, and seed the `free` plan.
+- [x] `AiCatalogService` loads the catalog into memory and has a refresh method.
 
 **Done when:** running sync twice gives the same rows, and changing one price in the file adds exactly one price row.
 
@@ -198,6 +198,7 @@ Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, 
   5. In `finally`, record status, tokens (from `usage_metadata`), cost (from the price in effect), latency, `errorType` and `httpStatus`.
   6. Retry up to 2 times on rate-limit or timeout errors, with backoff. Each attempt gets its own row.
 - [ ] Cost math in one pure function, using integer math and rounding up.
+  - `ai_model_prices` holds one rate per model, but GPT-6 (over 272K input tokens) and Claude Haiku 5.5 (over 100K) charge more for long prompts. Cap input size or add price tiers, or those calls are under-counted.
 - [ ] Dev-only `POST /ai/debug/ping` sends "Reply with: ok" through the gateway.
 - [ ] A reaper marks PENDING rows older than 10 minutes as FAILED with `UNKNOWN`. It runs on a timer for now.
 

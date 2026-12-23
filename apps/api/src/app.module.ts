@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { PrismaService } from './prisma/prisma.service';
 import { validateEnv } from './config/env.validation';
 import { AuthModule } from './auth/auth.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
       envFilePath: '.env',
     }),
     AuthModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [PrismaService],

@@ -38,3 +38,4 @@ pnpm-debug.log*
 # Prisma
 apps/api/prisma/migrations/.env
 
+ai-config-plan-concerns.md
