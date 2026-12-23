@@ -112,11 +112,11 @@ Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, 
 
 ## Step 3: KeyVault
 
-- [ ] `apps/api/src/ai/crypto/key-vault.service.ts` does AES-256-GCM, with a random 12-byte IV and an auth tag per key.
-- [ ] Env `AI_KEY_ENC_KEYS=1:<base64 32 bytes>[,2:<…>]`, and `AI_KEY_ENC_ACTIVE_VERSION`, both added to `env.validation.ts` and `.env.example`.
+- [x] `apps/api/src/ai/crypto/key-vault.service.ts` does AES-256-GCM, with a random 12-byte IV and an auth tag per key.
+- [x] Env `AI_KEY_ENC_KEYS=1:<base64 32 bytes>[,2:<…>]`, and `AI_KEY_ENC_ACTIVE_VERSION`, both added to `env.validation.ts` and `.env.example`.
   - Encryption uses the active version.
   - Decryption uses the version stored on the row.
-- [ ] `apps/api/src/ai/crypto/scrub.ts` masks key-looking strings in logs and errors.
+- [x] `apps/api/src/ai/crypto/scrub.ts` masks key-looking strings in logs and errors.
 
 **Done when:** unit tests cover:
 - encrypt then decrypt returns the original key

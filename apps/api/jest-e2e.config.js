@@ -13,6 +13,7 @@ module.exports = {
   },
   collectCoverageFrom: ['**/*.(t|j)s'],
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/test/setup-env.ts'],
   moduleNameMapper: {
     '^@easy-reachout-ai/shared$': '<rootDir>/../../packages/shared/src',
   },
