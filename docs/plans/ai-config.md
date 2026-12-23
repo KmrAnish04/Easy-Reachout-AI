@@ -1,0 +1,252 @@
+# Plan: AI configuration layer
+
+The foundation every AI feature will run on: the app's own AI keys (platform mode, with per-user limits) and users' own keys (BYOK), a provider and model catalog, encrypted key storage, and one gateway that logs every model call.
+
+**Out of scope for now:** agents, job extraction, queues, Redis, credit ledger and payments.
+
+**How we work:** one step per session. Say "Do step N of docs/plans/ai-config.md". When a step's "Done when" checks pass and you've reviewed the diff, tick its boxes, commit, and `/clear` before the next step.
+
+---
+
+## Decisions
+
+- [ ] Providers on the app's own keys at launch. Default: **one** (pick which).
+- [ ] Providers for users' own keys. Default: **OpenAI, Anthropic, Google, custom OpenAI-compatible endpoint**.
+- [ ] Free monthly AI budget per user, in USD. Default: **_____ (you choose)**.
+- [ ] When a user's own key fails, fall back to the app's keys. Default: **off**.
+- [ ] Where the master encryption key lives. Default: **env var now, cloud KMS at real deployment**.
+
+---
+
+## Step 0: Branch
+
+- [x] Merge `feature/user-auth` into `development`.
+- [x] Create `feature/ai-config` from `development`.
+
+**Done when:** you're on `feature/ai-config` and the existing tests pass (`pnpm --filter api test`).
+
+---
+
+## Step 1: Database schema
+
+Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, camelCase fields with `@map` to snake_case, `@@map` to plural table names.
+
+- [x] `AiProvider` → `ai_providers`
+  - `id`: a readable slug such as `openai`
+  - `name`
+  - `adapter`: enum `OPENAI | ANTHROPIC | GOOGLE | OPENAI_COMPATIBLE`, the only list that lives in code
+  - `defaultBaseUrl`
+  - `platformEnabled`, `byokEnabled`
+- [x] `AiModel` → `ai_models`
+  - `providerId`
+  - `apiModelId`: the name sent to the provider
+  - `displayName`
+  - `tier`: enum `FAST | SMART`
+  - `supportsVision`, `supportsTools`, `supportsStructuredOutput`, `contextWindow`, `maxOutputTokens`
+  - `status`: enum `ACTIVE | DEPRECATED | RETIRED`
+  - `replacedById`
+  - `onPlatform`: offered on the app's keys
+  - unique on (`providerId`, `apiModelId`)
+- [x] `AiModelPrice` → `ai_model_prices`
+  - `modelId`
+  - `inputMicroUsdPerMTok`, `outputMicroUsdPerMTok`, `cachedInputMicroUsdPerMTok` (integers)
+  - `effectiveFrom`
+  - Rows are never updated: a new price is a new row.
+- [x] `AiCredential` → `ai_credentials`
+  - `ownerType`: enum `PLATFORM | USER`
+  - `userId` (nullable)
+  - `providerId`, `label`, `baseUrl` (nullable)
+  - `encryptedKey`, `iv`, `authTag`, `keyVersion`, `last4`
+  - `status`: enum `ACTIVE | INVALID | REVOKED`
+  - `lastVerifiedAt`, `lastError`, timestamps
+- [x] `UserAiSettings` → `user_ai_settings`
+  - `userId` as the primary key
+  - `mode`: enum `PLATFORM | BYOK`, default `PLATFORM`
+  - `allowPlatformFallback`, default false
+- [x] `UserModelChoice` → `user_model_choices`
+  - `userId`, `tier`, `credentialId`
+  - `modelId` (nullable, from the catalog) or `customModelName` (nullable, for custom endpoints)
+  - unique on (`userId`, `tier`)
+- [x] `Plan` → `plans`
+  - `id`: a slug such as `free`
+  - `name`, `monthlyAiBudgetMicroUsd`, `aiRequestsPerMinute`
+- [x] Add `User.planId`, default `free`. The migration inserts the `free` plan row (budget 0, 10 requests per minute) so the foreign key holds; step 2's seed sets the real limits.
+- [x] `AiUsagePeriod` → `ai_usage_periods`
+  - `userId`, `period` (`YYYY-MM`)
+  - `platformSpentMicroUsd`, `platformRequestCount`
+  - unique on (`userId`, `period`)
+- [x] `AiRequest` → `ai_requests`
+  - `userId`, `credentialId`
+  - `payer`: `PLATFORM | USER`
+  - `providerId`, `modelId` or `customModelName`
+  - `purpose`: a string such as `key_check` or `debug_ping`, agent names later
+  - `status`: enum `PENDING | SUCCEEDED | FAILED`
+  - `errorType`: enum `AUTH | RATE_LIMIT | TIMEOUT | BAD_REQUEST | BAD_OUTPUT | PROVIDER_ERROR | LIMIT_REACHED | UNKNOWN`
+  - `httpStatus`
+  - `inputTokens`, `outputTokens`, `cachedInputTokens` (nullable)
+  - `costMicroUsd` (nullable), `priceId`
+  - `latencyMs`, `attempt`, `startedAt`, `finishedAt`
+  - indexes on (`userId`, `startedAt`) and (`payer`, `startedAt`)
+  - No prompt or response text.
+- [x] One migration: `pnpm db:migrate --name ai_config`. Add raw SQL CHECKs to it by hand:
+  - `owner_type = 'USER'` requires `user_id` to be set, and `PLATFORM` requires it to be empty.
+  - Exactly one of `model_id` and `custom_model_name` is set (in `user_model_choices` and `ai_requests`). Exception: `key_check` rows in `ai_requests` call no model, so both are empty.
+
+**Done when:** the migration applies to a fresh database, `prisma generate` works, and the CHECKs reject bad rows (test them in `pnpm db:studio` or psql).
+
+---
+
+## Step 2: Catalog and sync
+
+- [ ] `apps/api/src/ai/catalog/catalog.ts` lists providers, models and current prices. It's typed, with prices copied from each provider's pricing page.
+- [ ] `apps/api/src/ai/catalog/sync-catalog.ts`:
+  - It upserts providers and models.
+  - When a price changed, it inserts a new price row.
+  - It never deletes. A model missing from the file is reported, not removed.
+- [ ] Add a `pnpm --filter api ai:sync-catalog` script, and seed the `free` plan.
+- [ ] `AiCatalogService` loads the catalog into memory and has a refresh method.
+
+**Done when:** running sync twice gives the same rows, and changing one price in the file adds exactly one price row.
+
+---
+
+## Step 3: KeyVault
+
+- [ ] `apps/api/src/ai/crypto/key-vault.service.ts` does AES-256-GCM, with a random 12-byte IV and an auth tag per key.
+- [ ] Env `AI_KEY_ENC_KEYS=1:<base64 32 bytes>[,2:<…>]`, and `AI_KEY_ENC_ACTIVE_VERSION`, both added to `env.validation.ts` and `.env.example`.
+  - Encryption uses the active version.
+  - Decryption uses the version stored on the row.
+- [ ] `apps/api/src/ai/crypto/scrub.ts` masks key-looking strings in logs and errors.
+
+**Done when:** unit tests cover:
+- encrypt then decrypt returns the original key
+- a changed tag fails
+- an old version still decrypts
+- a missing or short master key fails at startup
+- the scrubber masks OpenAI, Anthropic and Google key formats
+
+---
+
+## Step 4: User keys API
+
+- [ ] `AiCredentialsService` and controller, all behind `JwtAuthGuard`:
+  - `GET /ai/credentials`: the user's keys, with `last4` and status, never the key
+  - `POST /ai/credentials`: provider, key, label, and base URL for custom endpoints. It verifies the key first and only saves a working key.
+  - `POST /ai/credentials/:id/verify`
+  - `DELETE /ai/credentials/:id`: sets REVOKED and clears the encrypted key
+- [ ] Verification is a plain HTTP call to each provider's list-models endpoint, with a 10-second timeout.
+  - 401 or 403 means INVALID.
+  - A network error leaves the status unchanged and returns an error.
+  - Every check also writes an `ai_requests` row with purpose `key_check`.
+- [ ] Custom base URL safety:
+  - https only
+  - resolve DNS and reject private, loopback, link-local and metadata IPs
+  - no redirects
+- [ ] Add `@nestjs/throttler`: 10 add or verify calls per user per hour.
+- [ ] Zod request and response schemas in `packages/shared`.
+
+**Done when:**
+- With curl, a real key is saved as ACTIVE and shows only `last4`.
+- A fake key returns 400 and is not saved.
+- `https://localhost` and `https://169.254.169.254` are rejected.
+- E2E tests pass against a mocked provider.
+
+---
+
+## Step 5: Script for the app's own keys
+
+- [ ] `pnpm --filter api ai:platform-key set <provider>` asks for the key on stdin, so it never appears in shell history. It verifies the key, encrypts it, and stores it with `ownerType=PLATFORM`.
+- [ ] Also `list`, and `revoke <id>`.
+- [ ] Optional: `ai:rotate-master-key` re-encrypts every key with the active version.
+
+**Done when:** your OpenAI (or chosen) key is stored as PLATFORM and ACTIVE, and `list` shows only `last4`.
+
+---
+
+## Step 6: Settings and resolver
+
+- [ ] `GET /ai/settings` returns the mode, fallback flag and model choice per tier.
+- [ ] `PUT /ai/settings` validates:
+  - the credential belongs to the user and is ACTIVE
+  - the model belongs to that credential's provider and isn't RETIRED
+- [ ] `AiResolver.resolve(userId, { tier, needs })` returns `{ credential, provider, model, payer }`, or one of these errors:
+  - `NO_KEY`
+  - `KEY_INVALID`
+  - `NO_MODEL_FOR_TIER`
+  - `MODEL_RETIRED` (uses `replacedById` when there is one)
+  - `CAPABILITY_MISSING`
+  - `PLATFORM_DISABLED`
+- [ ] Platform mode: the app picks the default model per tier from the catalog (`onPlatform`) and uses the ACTIVE platform key.
+
+**Done when:** resolver unit tests cover every combination of mode and key state, with and without fallback, including a retired model and a missing capability.
+
+---
+
+## Step 7: Gateway and LangChain adapters
+
+- [ ] Install current `@langchain/core`, `@langchain/openai`, `@langchain/anthropic` and `@langchain/google-genai`.
+- [ ] `apps/api/src/ai/adapters/` has one file per adapter. Each takes a decrypted key, model and base URL, and returns a configured chat model.
+  - `ChatOpenAI` also serves custom endpoints through `configuration.baseURL`.
+  - `ChatAnthropic`
+  - `ChatGoogleGenerativeAI`
+  - LangChain's own retries are off. The gateway owns retries.
+- [ ] `AiGateway.invoke({ userId, purpose, tier, needs, messages, schema? })`:
+  1. Resolve the credential and model.
+  2. Check limits (step 8).
+  3. Insert an `ai_requests` row with status PENDING.
+  4. Call the model, using `withStructuredOutput(schema)` when a schema is given, with a 60-second timeout.
+  5. In `finally`, record status, tokens (from `usage_metadata`), cost (from the price in effect), latency, `errorType` and `httpStatus`.
+  6. Retry up to 2 times on rate-limit or timeout errors, with backoff. Each attempt gets its own row.
+- [ ] Cost math in one pure function, using integer math and rounding up.
+- [ ] Dev-only `POST /ai/debug/ping` sends "Reply with: ok" through the gateway.
+- [ ] A reaper marks PENDING rows older than 10 minutes as FAILED with `UNKNOWN`. It runs on a timer for now.
+
+**Done when:**
+- A ping in each mode returns "ok" and writes one SUCCEEDED row with tokens and cost.
+- A revoked key writes a FAILED `AUTH` row.
+- Cost function unit tests pass.
+
+---
+
+## Step 8: Limits
+
+- [ ] Before a platform-paid call, block if this month's `platformSpentMicroUsd` has reached the plan budget (`LIMIT_REACHED`, HTTP 402).
+- [ ] After a platform-paid call, atomically increment `ai_usage_periods` with the actual cost.
+  - Overshoot is limited to the calls already running. Accepted for now; credit reservations come with paid plans.
+- [ ] Global daily cap from env `PLATFORM_AI_DAILY_CAP_USD`, checked against today's platform spend (cached for 60 seconds).
+- [ ] Env `PLATFORM_AI_ENABLED=false` blocks all platform-paid calls.
+- [ ] `GET /ai/usage` returns this month's spend, budget and request count.
+- [ ] Set a spend limit and alerts in each provider's console for your platform keys.
+
+**Done when:** e2e tests show that a user over budget gets 402, BYOK users aren't affected, and the kill switch works.
+
+---
+
+## Step 9: Settings page (`apps/web`)
+
+- [ ] `/settings/ai` in the `(protected)` route group, using shadcn components.
+- [ ] Mode switch (the app's AI or your own key), and the fallback toggle.
+- [ ] Key list:
+  - add a key (provider, key, label, base URL for custom endpoints)
+  - verify and remove
+  - status badges
+  - only `last4` shown
+- [ ] Model picker per tier, filtered by the chosen key's provider, with capabilities shown.
+- [ ] Usage bar for platform mode: spent vs budget this month.
+- [ ] Add a link to settings in the protected layout's navigation.
+
+**Done when:** you can add a key, switch modes, pick models, and see the usage change after a debug ping. Component tests for the form pass.
+
+---
+
+## Step 10: Docs and review
+
+- [ ] `docs/ai-config.md` covers how to:
+  - add a provider or model, and change a price
+  - add or rotate the app's keys
+  - rotate the master key
+  - read `ai_requests`
+- [ ] Run `/code-review` on the branch and fix its findings.
+- [ ] Open a PR from `feature/ai-config` to `main`.
+
+**Done when:** the PR is open with all tests passing.

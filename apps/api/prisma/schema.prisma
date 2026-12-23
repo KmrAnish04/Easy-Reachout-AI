@@ -15,16 +15,249 @@ model User {
   passwordHash String   @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
+  planId       String   @default("free") @map("plan_id")
+
+  plan         Plan              @relation(fields: [planId], references: [id])
+  aiSettings   UserAiSettings?
+  credentials  AiCredential[]
+  modelChoices UserModelChoice[]
+  usagePeriods AiUsagePeriod[]
+  aiRequests   AiRequest[]
 
   @@index([email])
   @@map("users")
 }
 
-// Future models (schema-ready, not implemented):
-// - AiSettings (BYOK configuration)
-// - Resume (user's resume versions)
-// - Job (job postings)
-// - JobSource (raw input text/URLs)
-// - ApplyMethod (how to apply)
-// - Contact (people contacted for referrals)
-// - OutreachEvent (tracking messages sent)
+// ---------------------------------------------------------------------------
+// AI configuration layer (docs/plans/ai-config.md)
+// Money is in micro-USD (1 USD = 1,000,000).
+// ---------------------------------------------------------------------------
+
+enum AiAdapter {
+  OPENAI
+  ANTHROPIC
+  GOOGLE
+  OPENAI_COMPATIBLE
+}
+
+enum AiModelTier {
+  FAST
+  SMART
+}
+
+enum AiModelStatus {
+  ACTIVE
+  DEPRECATED
+  RETIRED
+}
+
+enum AiCredentialOwner {
+  PLATFORM
+  USER
+}
+
+enum AiCredentialStatus {
+  ACTIVE
+  INVALID
+  REVOKED
+}
+
+enum AiMode {
+  PLATFORM
+  BYOK
+}
+
+enum AiPayer {
+  PLATFORM
+  USER
+}
+
+enum AiRequestStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum AiErrorType {
+  AUTH
+  RATE_LIMIT
+  TIMEOUT
+  BAD_REQUEST
+  BAD_OUTPUT
+  PROVIDER_ERROR
+  LIMIT_REACHED
+  UNKNOWN
+}
+
+model AiProvider {
+  id              String    @id // readable slug, e.g. "openai"
+  name            String
+  adapter         AiAdapter
+  defaultBaseUrl  String?   @map("default_base_url") // none for custom endpoints
+  platformEnabled Boolean   @default(false) @map("platform_enabled")
+  byokEnabled     Boolean   @default(false) @map("byok_enabled")
+
+  models      AiModel[]
+  credentials AiCredential[]
+  requests    AiRequest[]
+
+  @@map("ai_providers")
+}
+
+model AiModel {
+  id                       String        @id @default(cuid())
+  providerId               String        @map("provider_id")
+  apiModelId               String        @map("api_model_id") // name sent to the provider
+  displayName              String        @map("display_name")
+  tier                     AiModelTier
+  supportsVision           Boolean       @default(false) @map("supports_vision")
+  supportsTools            Boolean       @default(false) @map("supports_tools")
+  supportsStructuredOutput Boolean       @default(false) @map("supports_structured_output")
+  contextWindow            Int           @map("context_window")
+  maxOutputTokens          Int           @map("max_output_tokens")
+  status                   AiModelStatus @default(ACTIVE)
+  replacedById             String?       @map("replaced_by_id")
+  onPlatform               Boolean       @default(false) @map("on_platform")
+
+  provider    AiProvider        @relation(fields: [providerId], references: [id])
+  replacedBy  AiModel?          @relation("ModelReplacement", fields: [replacedById], references: [id])
+  replaces    AiModel[]         @relation("ModelReplacement")
+  prices      AiModelPrice[]
+  userChoices UserModelChoice[]
+  requests    AiRequest[]
+
+  @@unique([providerId, apiModelId])
+  @@map("ai_models")
+}
+
+// Rows are never updated: a new price is a new row.
+model AiModelPrice {
+  id                         String   @id @default(cuid())
+  modelId                    String   @map("model_id")
+  inputMicroUsdPerMTok       Int      @map("input_micro_usd_per_mtok")
+  outputMicroUsdPerMTok      Int      @map("output_micro_usd_per_mtok")
+  cachedInputMicroUsdPerMTok Int      @map("cached_input_micro_usd_per_mtok")
+  effectiveFrom              DateTime @default(now()) @map("effective_from")
+
+  model    AiModel     @relation(fields: [modelId], references: [id])
+  requests AiRequest[]
+
+  @@index([modelId, effectiveFrom])
+  @@map("ai_model_prices")
+}
+
+// CHECK (in migration SQL): user_id is set exactly when owner_type is USER.
+model AiCredential {
+  id             String             @id @default(cuid())
+  ownerType      AiCredentialOwner  @map("owner_type")
+  userId         String?            @map("user_id")
+  providerId     String             @map("provider_id")
+  label          String
+  baseUrl        String?            @map("base_url")
+  encryptedKey   Bytes?             @map("encrypted_key") // null once revoked
+  iv             Bytes?
+  authTag        Bytes?             @map("auth_tag")
+  keyVersion     Int                @map("key_version")
+  last4          String
+  status         AiCredentialStatus @default(ACTIVE)
+  lastVerifiedAt DateTime?          @map("last_verified_at")
+  lastError      String?            @map("last_error")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  user         User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     AiProvider        @relation(fields: [providerId], references: [id])
+  modelChoices UserModelChoice[]
+  requests     AiRequest[]
+
+  @@index([userId])
+  @@index([ownerType, providerId, status])
+  @@map("ai_credentials")
+}
+
+model UserAiSettings {
+  userId                String  @id @map("user_id")
+  mode                  AiMode  @default(PLATFORM)
+  allowPlatformFallback Boolean @default(false) @map("allow_platform_fallback")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_ai_settings")
+}
+
+// CHECK (in migration SQL): exactly one of model_id and custom_model_name.
+model UserModelChoice {
+  id              String      @id @default(cuid())
+  userId          String      @map("user_id")
+  tier            AiModelTier
+  credentialId    String      @map("credential_id")
+  modelId         String?     @map("model_id")
+  customModelName String?     @map("custom_model_name")
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credential AiCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  model      AiModel?     @relation(fields: [modelId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, tier])
+  @@map("user_model_choices")
+}
+
+model Plan {
+  id                      String @id // slug, e.g. "free"
+  name                    String
+  monthlyAiBudgetMicroUsd BigInt @map("monthly_ai_budget_micro_usd")
+  aiRequestsPerMinute     Int    @map("ai_requests_per_minute")
+
+  users User[]
+
+  @@map("plans")
+}
+
+model AiUsagePeriod {
+  id                    String @id @default(cuid())
+  userId                String @map("user_id")
+  period                String // YYYY-MM
+  platformSpentMicroUsd BigInt @default(0) @map("platform_spent_micro_usd")
+  platformRequestCount  Int    @default(0) @map("platform_request_count")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, period])
+  @@map("ai_usage_periods")
+}
+
+// One row per call attempt. Never stores prompt or response text.
+// CHECK (in migration SQL): exactly one of model_id and custom_model_name,
+// except key_check rows, which call no model and have neither.
+model AiRequest {
+  id                String          @id @default(cuid())
+  userId            String?         @map("user_id") // null for platform key checks
+  credentialId      String?         @map("credential_id") // null if never saved
+  payer             AiPayer
+  providerId        String          @map("provider_id")
+  modelId           String?         @map("model_id")
+  customModelName   String?         @map("custom_model_name")
+  purpose           String
+  status            AiRequestStatus @default(PENDING)
+  errorType         AiErrorType?    @map("error_type")
+  httpStatus        Int?            @map("http_status")
+  inputTokens       Int?            @map("input_tokens")
+  outputTokens      Int?            @map("output_tokens")
+  cachedInputTokens Int?            @map("cached_input_tokens")
+  costMicroUsd      Int?            @map("cost_micro_usd")
+  priceId           String?         @map("price_id")
+  latencyMs         Int?            @map("latency_ms")
+  attempt           Int             @default(1)
+  startedAt         DateTime        @default(now()) @map("started_at")
+  finishedAt        DateTime?       @map("finished_at")
+
+  user       User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credential AiCredential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+  provider   AiProvider    @relation(fields: [providerId], references: [id])
+  model      AiModel?      @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  price      AiModelPrice? @relation(fields: [priceId], references: [id])
+
+  @@index([userId, startedAt])
+  @@index([payer, startedAt])
+  @@map("ai_requests")
+}
