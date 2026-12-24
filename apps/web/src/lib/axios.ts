@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { redirectToLogin } from './redirect';
 
 // `_retry` is ours: it marks a request that has already been retried.
 type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
@@ -22,6 +23,13 @@ api.interceptors.response.use(
     // Only handle 401 errors from non-refresh endpoints
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
+
+      // A rejected refresh means the session is over. Without this, it would
+      // wait in the queue behind itself and no request would ever finish.
+      if (originalRequest.url?.includes('/auth/refresh')) {
+        redirectToLogin();
+        return Promise.reject(error);
+      }
 
       // Don't try to refresh for auth endpoints - let errors propagate naturally
       // /auth/login - wrong credentials should show error, not trigger refresh
@@ -60,9 +68,7 @@ api.interceptors.response.use(
       } catch (refreshError) {
         // Refresh failed, clear queue and redirect to login
         refreshQueue = [];
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
-        }
+        redirectToLogin();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

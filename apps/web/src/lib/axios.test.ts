@@ -1,16 +1,15 @@
 import MockAdapter from 'axios-mock-adapter';
 import { api } from './axios';
+import { redirectToLogin } from './redirect';
 
-// Mock window.location
-delete (window as any).location;
-(window as any).location = { href: '' };
+jest.mock('./redirect');
 
 describe('Axios Interceptor - Token Refresh', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
     mock = new MockAdapter(api);
-    (window as any).location.href = '';
+    jest.mocked(redirectToLogin).mockClear();
   });
 
   afterEach(() => {
@@ -47,7 +46,7 @@ describe('Axios Interceptor - Token Refresh', () => {
       await api.get('/protected');
       fail('Should have thrown an error');
     } catch (error) {
-      expect((window as any).location.href).toBe('/login');
+      expect(redirectToLogin).toHaveBeenCalled();
     }
   });
 
@@ -92,7 +91,7 @@ describe('Axios Interceptor - Token Refresh', () => {
     } catch (error) {
       // Should NOT attempt to refresh again (infinite loop prevention)
       expect(mock.history.post.length).toBe(1);
-      expect((window as any).location.href).toBe('/login');
+      expect(redirectToLogin).toHaveBeenCalled();
     }
   });
 
@@ -108,7 +107,7 @@ describe('Axios Interceptor - Token Refresh', () => {
 
       // Should NOT attempt refresh
       expect(mock.history.post.length).toBe(0);
-      expect((window as any).location.href).toBe('');
+      expect(redirectToLogin).not.toHaveBeenCalled();
     }
   });
 
