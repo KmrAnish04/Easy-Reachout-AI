@@ -1,4 +1,3 @@
-import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import { api } from './axios';
 
@@ -21,10 +20,10 @@ describe('Axios Interceptor - Token Refresh', () => {
   it('should call /auth/refresh on 401 response and retry original request', async () => {
     // First request fails with 401
     mock.onGet('/protected').replyOnce(401);
-    
+
     // Refresh succeeds
     mock.onPost('/auth/refresh').replyOnce(200);
-    
+
     // Retry succeeds
     mock.onGet('/protected').replyOnce(200, { data: 'success' });
 
@@ -40,7 +39,7 @@ describe('Axios Interceptor - Token Refresh', () => {
   it('should redirect to /login when refresh fails with 401', async () => {
     // First request fails with 401
     mock.onGet('/protected').replyOnce(401);
-    
+
     // Refresh fails with 401
     mock.onPost('/auth/refresh').replyOnce(401);
 
@@ -57,10 +56,10 @@ describe('Axios Interceptor - Token Refresh', () => {
     mock.onGet('/protected1').replyOnce(401);
     mock.onGet('/protected2').replyOnce(401);
     mock.onGet('/protected3').replyOnce(401);
-    
+
     // Only one refresh call should be made
     mock.onPost('/auth/refresh').replyOnce(200);
-    
+
     // All retries succeed
     mock.onGet('/protected1').replyOnce(200, { data: 'success1' });
     mock.onGet('/protected2').replyOnce(200, { data: 'success2' });
@@ -78,7 +77,7 @@ describe('Axios Interceptor - Token Refresh', () => {
     expect(responses[0].data).toEqual({ data: 'success1' });
     expect(responses[1].data).toEqual({ data: 'success2' });
     expect(responses[2].data).toEqual({ data: 'success3' });
-    
+
     // Should only have one refresh call
     expect(mock.history.post.length).toBe(1);
     expect(mock.history.post[0].url).toBe('/auth/refresh');
@@ -106,7 +105,7 @@ describe('Axios Interceptor - Token Refresh', () => {
     } catch (error: any) {
       expect(error.response.status).toBe(403);
       expect(error.response.data.message).toBe('Forbidden');
-      
+
       // Should NOT attempt refresh
       expect(mock.history.post.length).toBe(0);
       expect((window as any).location.href).toBe('');
@@ -116,10 +115,10 @@ describe('Axios Interceptor - Token Refresh', () => {
   it('should use _retry flag to prevent infinite refresh loops', async () => {
     // First request fails
     mock.onGet('/protected').replyOnce(401);
-    
+
     // Refresh succeeds
     mock.onPost('/auth/refresh').replyOnce(200);
-    
+
     // Retry still fails with 401 (maybe token is still invalid)
     mock.onGet('/protected').replyOnce(401);
 

@@ -101,7 +101,7 @@ describe('AuthContext', () => {
     await expect(
       act(async () => {
         await result.current.login('test@example.com', 'wrongpassword');
-      })
+      }),
     ).rejects.toEqual({
       response: { data: { message: 'Invalid credentials' } },
     });
@@ -112,7 +112,9 @@ describe('AuthContext', () => {
 
   it('should register successfully and redirect to login', async () => {
     mockedApi.get.mockRejectedValue(new Error('Not authenticated'));
-    mockedApi.post.mockResolvedValue({ data: { id: '123', email: 'new@example.com' } });
+    mockedApi.post.mockResolvedValue({
+      data: { id: '123', email: 'new@example.com' },
+    });
 
     const { result } = renderHook(() => useAuth(), { wrapper });
 
@@ -153,7 +155,9 @@ describe('AuthContext', () => {
 
   it('should throw error when useAuth is used outside AuthProvider', () => {
     // Suppress console.error for this test
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
 
     expect(() => {
       renderHook(() => useAuth());

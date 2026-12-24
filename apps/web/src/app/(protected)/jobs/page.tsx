@@ -1,7 +1,13 @@
 'use client';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 export default function JobsPage() {
@@ -15,7 +21,7 @@ export default function JobsPage() {
           <p className="text-muted-foreground">Welcome, {user?.email}</p>
         </div>
         <Button
-          onClick={logout}
+          onClick={() => void logout()}
           disabled={isLoading}
           variant="outline"
         >

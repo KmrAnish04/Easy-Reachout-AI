@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useState } from "react";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { useState } from 'react';
+import { Field, FieldLabel } from '@/components/ui/field';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@/components/ui/input-group";
+} from '@/components/ui/input-group';
 
 const InputPasswordWithToggle = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -24,11 +24,11 @@ const InputPasswordWithToggle = () => {
         <InputGroupInput
           id="password-toggle"
           placeholder="Enter your password"
-          type={showPassword ? "text" : "password"}
+          type={showPassword ? 'text' : 'password'}
         />
         <InputGroupAddon align="inline-end">
           <InputGroupButton
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
             onClick={handleToggle}
             size="icon-xs"
           >

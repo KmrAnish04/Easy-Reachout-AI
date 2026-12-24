@@ -1,20 +1,28 @@
 'use client';
 
 import { useState, useEffect, FormEvent } from 'react';
+import type { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { Field, FieldLabel } from '@/components/ui/field';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@/components/ui/input-group";
+} from '@/components/ui/input-group';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -69,7 +77,8 @@ export default function RegisterPage() {
     try {
       await register(email, password);
       // Router push to /login is handled in AuthContext
-    } catch (err: any) {
+    } catch (error) {
+      const err = error as AxiosError<{ message?: string }>;
       // Map error messages
       if (err.response?.status === 409) {
         setError(err.response.data.message || 'Email already registered');
@@ -94,7 +103,7 @@ export default function RegisterPage() {
             Enter your details to create your account
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => void handleSubmit(e)}>
           <CardContent className="space-y-4">
             {error && (
               <Alert variant="destructive">
@@ -125,7 +134,7 @@ export default function RegisterPage() {
                 <InputGroupInput
                   id="password"
                   placeholder="••••••••"
-                  type={showPassword ? "text" : "password"}
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -137,7 +146,9 @@ export default function RegisterPage() {
                 />
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? 'Hide password' : 'Show password'
+                    }
                     onClick={handleTogglePassword}
                     size="icon-xs"
                     type="button"
@@ -156,12 +167,14 @@ export default function RegisterPage() {
             </Field>
 
             <Field className="w-full">
-              <FieldLabel htmlFor="confirmPassword">Confirm Password</FieldLabel>
+              <FieldLabel htmlFor="confirmPassword">
+                Confirm Password
+              </FieldLabel>
               <InputGroup className="bg-background">
                 <InputGroupInput
                   id="confirmPassword"
                   placeholder="••••••••"
-                  type={showConfirmPassword ? "text" : "password"}
+                  type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => {
                     setConfirmPassword(e.target.value);
@@ -173,7 +186,9 @@ export default function RegisterPage() {
                 />
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
-                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showConfirmPassword ? 'Hide password' : 'Show password'
+                    }
                     onClick={handleToggleConfirmPassword}
                     size="icon-xs"
                     type="button"
@@ -190,11 +205,7 @@ export default function RegisterPage() {
           </CardContent>
 
           <CardFooter className="flex flex-col space-y-4">
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={isLoading}
-            >
+            <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? 'Creating account...' : 'Register'}
             </Button>
 

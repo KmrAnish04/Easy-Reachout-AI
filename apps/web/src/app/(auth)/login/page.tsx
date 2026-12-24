@@ -1,22 +1,30 @@
 'use client';
 
 import { useState, useEffect, FormEvent } from 'react';
+import type { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { Field, FieldLabel } from '@/components/ui/field';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@/components/ui/input-group";
+} from '@/components/ui/input-group';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -51,7 +59,8 @@ export default function LoginPage() {
     try {
       await login(email, password);
       // Router push to /jobs is handled in AuthContext
-    } catch (err: any) {
+    } catch (error) {
+      const err = error as AxiosError<{ message?: string }>;
       // Map error messages
       if (err.response?.status === 401) {
         setError(err.response.data.message || 'Invalid email or password');
@@ -76,7 +85,7 @@ export default function LoginPage() {
             Enter your email and password to access your account
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => void handleSubmit(e)}>
           <CardContent className="space-y-4">
             {error && (
               <Alert variant="destructive">
@@ -107,7 +116,7 @@ export default function LoginPage() {
                 <InputGroupInput
                   id="password"
                   placeholder="••••••••"
-                  type={showPassword ? "text" : "password"}
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -119,7 +128,9 @@ export default function LoginPage() {
                 />
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? 'Hide password' : 'Show password'
+                    }
                     onClick={handleToggle}
                     size="icon-xs"
                     type="button"
@@ -136,16 +147,12 @@ export default function LoginPage() {
           </CardContent>
 
           <CardFooter className="flex flex-col space-y-4">
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={isLoading}
-            >
+            <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? 'Logging in...' : 'Login'}
             </Button>
 
             <p className="text-sm text-center text-muted-foreground">
-              Don't have an account?{' '}
+              Don&apos;t have an account?{' '}
               <Link href="/register" className="text-primary hover:underline">
                 Register
               </Link>

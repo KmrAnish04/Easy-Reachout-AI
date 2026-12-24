@@ -1,4 +1,7 @@
-import axios from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+
+// `_retry` is ours: it marks a request that has already been retried.
+type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 
 // Create axios instance with base configuration
 export const api = axios.create({
@@ -13,8 +16,8 @@ let refreshQueue: Array<() => void> = [];
 // Response interceptor for token refresh
 api.interceptors.response.use(
   (response) => response, // Pass through successful responses
-  async (error) => {
-    const originalRequest = error.config;
+  async (error: AxiosError) => {
+    const originalRequest = error.config as RetriableRequest;
 
     // Only handle 401 errors from non-refresh endpoints
     if (error.response?.status === 401 && !originalRequest._retry) {
@@ -25,10 +28,10 @@ api.interceptors.response.use(
       // /auth/register - validation errors should show, not trigger refresh
       // /auth/me - initial check to see if user is logged in
       const authEndpoints = ['/auth/login', '/auth/register', '/auth/me'];
-      const isAuthEndpoint = authEndpoints.some(endpoint => 
-        originalRequest.url?.includes(endpoint)
+      const isAuthEndpoint = authEndpoints.some((endpoint) =>
+        originalRequest.url?.includes(endpoint),
       );
-      
+
       if (isAuthEndpoint) {
         return Promise.reject(error);
       }
@@ -67,5 +70,5 @@ api.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  }
+  },
 );
