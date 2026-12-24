@@ -147,6 +147,7 @@ model AiModelPrice {
 }
 
 // CHECK (in migration SQL): user_id is set exactly when owner_type is USER.
+// Also there: only a platform key can be active, and only one at a time.
 model AiCredential {
   id             String             @id @default(cuid())
   ownerType      AiCredentialOwner  @map("owner_type")
@@ -162,6 +163,7 @@ model AiCredential {
   status         AiCredentialStatus @default(ACTIVE)
   lastVerifiedAt DateTime?          @map("last_verified_at")
   lastError      String?            @map("last_error")
+  isActive       Boolean            @default(false) @map("is_active") // platform key in use
   createdAt      DateTime           @default(now()) @map("created_at")
   updatedAt      DateTime           @updatedAt @map("updated_at")
 

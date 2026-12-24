@@ -5,10 +5,10 @@ import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
+
   // Enable cookie parsing for JWT extraction
   app.use(cookieParser());
-  
+
   // Enable CORS for frontend with credentials support
   app.enableCors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',
@@ -17,7 +17,7 @@ async function bootstrap() {
     exposedHeaders: ['Set-Cookie'],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   });
-  
+
   // Global validation pipe
   app.useGlobalPipes(
     new ValidationPipe({
@@ -26,11 +26,11 @@ async function bootstrap() {
       transform: true,
     }),
   );
-  
+
   const port = process.env.PORT || 3001;
   await app.listen(port);
   console.log(`🚀 API Server running on http://localhost:${port}`);
   console.log(`📊 Health check: http://localhost:${port}/health`);
 }
 
-bootstrap();
+void bootstrap();

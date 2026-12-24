@@ -20,7 +20,8 @@ module.exports = {
     'prettier/prettier': 'error',
     '@typescript-eslint/no-unused-vars': [
       'error',
-      { argsIgnorePattern: '^_' },
+      // `ignoreRestSiblings` allows `const { omit: _, ...rest } = value`.
+      { argsIgnorePattern: '^_', ignoreRestSiblings: true },
     ],
     '@typescript-eslint/explicit-function-return-type': 'off',
     '@typescript-eslint/explicit-module-boundary-types': 'off',

@@ -113,7 +113,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message.join(' ').toLowerCase()).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'email',
+        );
       });
 
       it('should return 400 for missing domain', async () => {
@@ -125,7 +127,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message.join(' ').toLowerCase()).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'email',
+        );
       });
 
       it('should return 400 for empty email', async () => {
@@ -137,7 +141,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message.join(' ').toLowerCase()).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'email',
+        );
       });
 
       it('should return 400 for missing email field', async () => {
@@ -148,7 +154,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message.join(' ').toLowerCase()).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'email',
+        );
       });
     });
 
@@ -165,9 +173,11 @@ describe('Auth Registration and Login (e2e)', () => {
         expect(response.body.message.join(' ').toLowerCase()).toContain(
           'password',
         );
-        expect(response.body.message.some((msg: string) => 
-          msg.toLowerCase().includes('8')
-        )).toBe(true);
+        expect(
+          response.body.message.some((msg: string) =>
+            msg.toLowerCase().includes('8'),
+          ),
+        ).toBe(true);
       });
 
       it('should return 400 for empty password', async () => {
@@ -585,7 +595,8 @@ describe('Auth Registration and Login (e2e)', () => {
 
     it('should redirect to login after refresh token expires', async () => {
       // Test with invalid refresh token to simulate expiration
-      const invalidRefreshCookie = 'refreshToken=invalid-token; Path=/; HttpOnly';
+      const invalidRefreshCookie =
+        'refreshToken=invalid-token; Path=/; HttpOnly';
 
       const response = await request(app.getHttpServer())
         .post('/auth/refresh')

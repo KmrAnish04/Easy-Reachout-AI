@@ -57,7 +57,7 @@ describe('AuthController', () => {
     }).compile();
 
     controller = module.get<AuthController>(AuthController);
-    authService = module.get(AuthService) as jest.Mocked<AuthService>;
+    authService = module.get(AuthService);
   });
 
   afterEach(() => {
@@ -235,7 +235,7 @@ describe('AuthController', () => {
     it('should clear both accessToken and refreshToken cookies', async () => {
       const response = mockResponse();
 
-      await controller.logout(response);
+      controller.logout(response);
 
       expect(response.clearCookie).toHaveBeenCalledTimes(2);
       expect(response.clearCookie).toHaveBeenCalledWith('accessToken', {
@@ -256,7 +256,7 @@ describe('AuthController', () => {
         },
       } as any;
 
-      const result = await controller.getCurrentUser(mockRequest);
+      const result = controller.getCurrentUser(mockRequest);
 
       expect(result).toEqual({
         id: 'user-123',
@@ -272,7 +272,7 @@ describe('AuthController', () => {
         },
       } as any;
 
-      const result = await controller.getCurrentUser(mockRequest);
+      const result = controller.getCurrentUser(mockRequest);
 
       // Verify only id and email are returned
       expect(result).toHaveProperty('id');
@@ -513,7 +513,7 @@ describe('AuthController', () => {
       const response = mockResponse();
 
       // Note: @HttpCode(200) decorator is applied in the controller
-      await controller.logout(response);
+      controller.logout(response);
       expect(response.clearCookie).toHaveBeenCalled();
     });
   });

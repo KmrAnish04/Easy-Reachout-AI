@@ -10,8 +10,8 @@ The foundation every AI feature will run on: the app's own AI keys (platform mod
 
 ## Decisions
 
-- [x] Providers on the app's own keys at launch: **OpenAI**.
-- [ ] Providers for users' own keys. Default: **OpenAI, Anthropic, Google, custom OpenAI-compatible endpoint**.
+- [x] Providers on the app's own keys at launch: **OpenRouter** and **OpenAI**. Only the active platform key's provider is used.
+- [ ] Providers for users' own keys. Default: **OpenAI, Anthropic, Google, OpenRouter, custom OpenAI-compatible endpoint**.
 - [x] Free monthly AI budget per user, in USD: **1.00**.
 - [ ] When a user's own key fails, fall back to the app's keys. Default: **off**.
 - [ ] Where the master encryption key lives. Default: **env var now, cloud KMS at real deployment**.
@@ -159,11 +159,15 @@ Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, 
 
 ## Step 5: Script for the app's own keys
 
-- [ ] `pnpm --filter api ai:platform-key set <provider>` asks for the key on stdin, so it never appears in shell history. It verifies the key, encrypts it, and stores it with `ownerType=PLATFORM`.
-- [ ] Also `list`, and `revoke <id>`.
+- [x] `pnpm --filter api ai:platform-key set <provider> [--activate] [--label <name>]` asks for the key on stdin, so it never appears in shell history. It verifies the key, encrypts it, and stores it with `ownerType=PLATFORM`.
+- [x] Also `activate <id>`, `list`, and `revoke <id>`.
+- [x] Several platform keys can be stored, with at most one active for the whole app (`ai_credentials.is_active`, enforced by a unique index).
+  - Adding a key doesn't activate it unless `--activate` is given.
+  - There is no deactivate: activating another key is the only switch.
+  - The active key can't be revoked.
 - [ ] Optional: `ai:rotate-master-key` re-encrypts every key with the active version.
 
-**Done when:** your OpenAI (or chosen) key is stored as PLATFORM and ACTIVE, and `list` shows only `last4`.
+**Done when:** your OpenAI (or chosen) key is stored as PLATFORM, ACTIVE and active, and `list` shows only `last4`.
 
 ---
 
@@ -180,7 +184,7 @@ Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, 
   - `MODEL_RETIRED` (uses `replacedById` when there is one)
   - `CAPABILITY_MISSING`
   - `PLATFORM_DISABLED`
-- [ ] Platform mode: the app picks the default model per tier from the catalog (`onPlatform`) and uses the ACTIVE platform key.
+- [ ] Platform mode: the app picks the default model per tier from the catalog (`onPlatform`) and uses the active platform key. That key's provider is the app's provider. No active key, or an INVALID one, is an error.
 
 **Done when:** resolver unit tests cover every combination of mode and key state, with and without fallback, including a retired model and a missing capability.
 

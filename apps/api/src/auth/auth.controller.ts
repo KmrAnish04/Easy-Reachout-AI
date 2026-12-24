@@ -96,7 +96,7 @@ export class AuthController {
    */
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  async logout(@Res({ passthrough: true }) response: Response): Promise<void> {
+  logout(@Res({ passthrough: true }) response: Response): void {
     // Clear both cookies
     response.clearCookie('accessToken', { path: '/' });
     response.clearCookie('refreshToken', { path: '/' });
@@ -112,7 +112,7 @@ export class AuthController {
    */
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  async getCurrentUser(@Req() request: AuthenticatedRequest): Promise<UserResponse> {
+  getCurrentUser(@Req() request: AuthenticatedRequest): UserResponse {
     return {
       id: request.user.id,
       email: request.user.email,
@@ -133,7 +133,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    const refreshToken = request.cookies?.refreshToken;
+    const refreshToken = request.cookies?.refreshToken as string | undefined;
 
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token missing');

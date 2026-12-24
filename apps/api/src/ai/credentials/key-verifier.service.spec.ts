@@ -56,6 +56,19 @@ describe('KeyVerifierService', () => {
     expect(get.mock.calls[0][1]).toEqual(auth);
   });
 
+  it('checks an OpenRouter key at /key, not its public model list', async () => {
+    const { verifier, get } = setup({ status: 200 });
+
+    await verifier.check(
+      'OPENAI_COMPATIBLE',
+      'https://openrouter.ai/api/v1',
+      KEY,
+      'openrouter',
+    );
+
+    expect(get.mock.calls[0][0].href).toBe('https://openrouter.ai/api/v1/key');
+  });
+
   it.each<[AiAdapter, number, string, string, string]>([
     ['OPENAI', 401, '', 'invalid_key', 'AUTH'],
     ['ANTHROPIC', 403, '', 'invalid_key', 'AUTH'],

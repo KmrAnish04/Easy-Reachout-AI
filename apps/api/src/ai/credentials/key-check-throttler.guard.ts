@@ -8,8 +8,8 @@ import { ValidatedUser } from '../../auth/jwt.strategy';
  */
 @Injectable()
 export class KeyCheckThrottlerGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, unknown>): Promise<string> {
-    return (req.user as ValidatedUser).id;
+  protected getTracker(req: Record<string, unknown>): Promise<string> {
+    return Promise.resolve((req.user as ValidatedUser).id);
   }
 
   protected generateKey(_context: ExecutionContext, tracker: string): string {

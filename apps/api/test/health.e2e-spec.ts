@@ -28,11 +28,9 @@ describe('Health Endpoint (e2e)', () => {
 
   it('GET /health responds within 1000ms', async () => {
     const startTime = Date.now();
-    
-    await request(app.getHttpServer())
-      .get('/health')
-      .expect(200);
-    
+
+    await request(app.getHttpServer()).get('/health').expect(200);
+
     const duration = Date.now() - startTime;
     expect(duration).toBeLessThan(1000);
   });

@@ -38,6 +38,9 @@ const LIST_MODELS: Record<
   },
 };
 
+// Providers whose model list is public, so it can't test a key.
+const KEY_CHECK_PATH: Record<string, string> = { openrouter: '/key' };
+
 function bearer(apiKey: string): Record<string, string> {
   return { authorization: `Bearer ${apiKey}` };
 }
@@ -56,8 +59,10 @@ export class KeyVerifierService {
     adapter: AiAdapter,
     baseUrl: string,
     apiKey: string,
+    providerId?: string,
   ): Promise<KeyCheckResult> {
-    const { path, headers } = LIST_MODELS[adapter];
+    const { path: listPath, headers } = LIST_MODELS[adapter];
+    const path = KEY_CHECK_PATH[providerId ?? ''] ?? listPath;
     let response: ProviderResponse;
 
     try {

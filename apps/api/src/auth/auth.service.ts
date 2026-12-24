@@ -60,9 +60,7 @@ export class AuthService {
 
     // Validate password length (minimum 8 characters)
     if (password.length < 8) {
-      throw new BadRequestException(
-        'Password must be at least 8 characters',
-      );
+      throw new BadRequestException('Password must be at least 8 characters');
     }
 
     // Check for existing user by email (case-insensitive)

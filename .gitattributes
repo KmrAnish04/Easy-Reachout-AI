@@ -1,0 +1,5 @@
+# Prettier expects LF. Without this, Git on Windows (core.autocrlf) checks
+# TypeScript out with CRLF and lint fails on every line.
+# Kept to TypeScript on purpose: Prisma checksums migration SQL files.
+*.ts text eol=lf
+*.tsx text eol=lf

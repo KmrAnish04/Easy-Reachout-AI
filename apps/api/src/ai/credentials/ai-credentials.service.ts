@@ -13,6 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AiCatalogService } from '../catalog/ai-catalog.service';
 import { KeyVaultService } from '../crypto/key-vault.service';
 import { KeyCheckResult, KeyVerifierService } from './key-verifier.service';
+import { loggedKeyCheck } from './logged-key-check';
 
 /** Users' own provider keys. */
 @Injectable()
@@ -41,7 +42,7 @@ export class AiCredentialsService {
     if (!provider?.byokEnabled) {
       throw new BadRequestException('This provider is not supported');
     }
-    const isCustom = provider.adapter === 'OPENAI_COMPATIBLE';
+    const isCustom = provider.defaultBaseUrl === null;
     if (isCustom && !baseUrl) {
       throw new BadRequestException('A base URL is required for this provider');
     }
@@ -150,32 +151,14 @@ export class AiCredentialsService {
     const url = baseUrl ?? provider.defaultBaseUrl;
     if (!url) throw new BadRequestException('This key has no base URL');
 
-    const started = Date.now();
-    const { id: requestId } = await this.prisma.aiRequest.create({
-      data: {
-        userId,
-        credentialId,
-        payer: 'USER',
-        providerId: provider.id,
-        purpose: 'key_check',
-        startedAt: new Date(started),
-      },
+    return loggedKeyCheck(this.prisma, this.verifier, {
+      payer: 'USER',
+      userId,
+      credentialId,
+      provider,
+      baseUrl: url,
+      apiKey,
     });
-
-    const result = await this.verifier.check(provider.adapter, url, apiKey);
-
-    await this.prisma.aiRequest.update({
-      where: { id: requestId },
-      data: {
-        status: result.outcome === 'ok' ? 'SUCCEEDED' : 'FAILED',
-        errorType: result.outcome === 'ok' ? null : result.errorType,
-        httpStatus: result.httpStatus ?? null,
-        latencyMs: Date.now() - started,
-        finishedAt: new Date(),
-      },
-    });
-
-    return { result, requestId };
   }
 
   private throwIfFailed(result: KeyCheckResult): void {

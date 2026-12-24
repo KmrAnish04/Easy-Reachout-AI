@@ -200,6 +200,46 @@ export const catalog: Catalog = {
       // Users type the model name, so there is nothing to list or price.
       models: [],
     },
+    {
+      id: 'openrouter',
+      name: 'OpenRouter',
+      adapter: 'OPENAI_COMPATIBLE',
+      defaultBaseUrl: 'https://openrouter.ai/api/v1',
+      platformEnabled: true,
+      byokEnabled: true,
+      models: [
+        {
+          ...capabilities,
+          apiModelId: 'openai/gpt-6-luna',
+          displayName: 'GPT-6 Luna (OpenRouter)',
+          tier: 'FAST',
+          contextWindow: 1_050_000,
+          maxOutputTokens: 128_000,
+          status: 'ACTIVE',
+          onPlatform: true,
+          price: {
+            inputMicroUsdPerMTok: 100_000,
+            outputMicroUsdPerMTok: 500_000,
+            cachedInputMicroUsdPerMTok: 10_000,
+          },
+        },
+        {
+          ...capabilities,
+          apiModelId: 'openai/gpt-6.2-sol',
+          displayName: 'GPT-6.2 Sol (OpenRouter)',
+          tier: 'SMART',
+          contextWindow: 1_050_000,
+          maxOutputTokens: 128_000,
+          status: 'ACTIVE',
+          onPlatform: true,
+          price: {
+            inputMicroUsdPerMTok: 2_000_000,
+            outputMicroUsdPerMTok: 10_000_000,
+            cachedInputMicroUsdPerMTok: 100_000,
+          },
+        },
+      ],
+    },
   ],
   plans: [
     {

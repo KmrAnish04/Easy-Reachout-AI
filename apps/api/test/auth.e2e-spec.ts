@@ -16,7 +16,7 @@ describe('AuthController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.use(cookieParser());
-    
+
     // Apply same validation pipe as main app
     app.useGlobalPipes(
       new ValidationPipe({
@@ -162,7 +162,7 @@ describe('AuthController (e2e)', () => {
         .expect(200);
 
       const clearedCookies = logoutResponse.headers['set-cookie'];
-      
+
       // Try to use the cleared cookies (they should be empty/expired)
       await request(app.getHttpServer())
         .get('/auth/me')

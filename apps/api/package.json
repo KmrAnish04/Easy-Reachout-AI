@@ -15,7 +15,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "ai:sync-catalog": "ts-node -r tsconfig-paths/register src/ai/catalog/sync-catalog.ts"
+    "ai:sync-catalog": "ts-node -r tsconfig-paths/register src/ai/catalog/sync-catalog.ts",
+    "ai:platform-key": "ts-node -r tsconfig-paths/register src/ai/platform-keys/platform-key.cli.ts"
   },
   "dependencies": {
     "@easy-reachout-ai/shared": "workspace:*",

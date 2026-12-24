@@ -34,8 +34,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       // Extract JWT from httpOnly cookie
       jwtFromRequest: (req: Request) => {
         // Extract JWT from accessToken cookie
-        const token = req?.cookies?.accessToken || null;
-        return token;
+        const token = req?.cookies?.accessToken as string | undefined;
+        return token || null;
       },
       ignoreExpiration: false, // Reject expired tokens
       secretOrKey: jwtSecret,

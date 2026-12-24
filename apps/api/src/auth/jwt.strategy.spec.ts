@@ -85,7 +85,9 @@ describe('JwtStrategy', () => {
       await expect(strategy.validate(payload)).rejects.toThrow(
         UnauthorizedException,
       );
-      await expect(strategy.validate(payload)).rejects.toThrow('User not found');
+      await expect(strategy.validate(payload)).rejects.toThrow(
+        'User not found',
+      );
     });
 
     it('should query database with correct user id from JWT payload', async () => {
