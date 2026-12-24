@@ -129,21 +129,25 @@ Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, 
 
 ## Step 4: User keys API
 
-- [ ] `AiCredentialsService` and controller, all behind `JwtAuthGuard`:
+- [x] `AiCredentialsService` and controller, all behind `JwtAuthGuard`:
   - `GET /ai/credentials`: the user's keys, with `last4` and status, never the key
+    - Removed (REVOKED) keys are left out.
   - `POST /ai/credentials`: provider, key, label, and base URL for custom endpoints. It verifies the key first and only saves a working key.
+    - Known gap: a custom endpoint with a public model list (such as OpenRouter) accepts any key.
   - `POST /ai/credentials/:id/verify`
   - `DELETE /ai/credentials/:id`: sets REVOKED and clears the encrypted key
-- [ ] Verification is a plain HTTP call to each provider's list-models endpoint, with a 10-second timeout.
+- [x] Verification is a plain HTTP call to each provider's list-models endpoint, with a 10-second timeout.
   - 401 or 403 means INVALID.
+  - Google answers a bad key with 400 `API_KEY_INVALID`, which also means INVALID.
+  - 429, 5xx and other statuses are treated like a network error.
   - A network error leaves the status unchanged and returns an error.
   - Every check also writes an `ai_requests` row with purpose `key_check`.
-- [ ] Custom base URL safety:
+- [x] Custom base URL safety:
   - https only
   - resolve DNS and reject private, loopback, link-local and metadata IPs
   - no redirects
-- [ ] Add `@nestjs/throttler`: 10 add or verify calls per user per hour.
-- [ ] Zod request and response schemas in `packages/shared`.
+- [x] Add `@nestjs/throttler`: 10 add or verify calls per user per hour.
+- [x] Zod request and response schemas in `packages/shared`.
 
 **Done when:**
 - With curl, a real key is saved as ACTIVE and shows only `last4`.
@@ -186,6 +190,7 @@ Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, 
 
 - [ ] Install current `@langchain/core`, `@langchain/openai`, `@langchain/anthropic` and `@langchain/google-genai`.
 - [ ] `apps/api/src/ai/adapters/` has one file per adapter. Each takes a decrypted key, model and base URL, and returns a configured chat model.
+  - Custom base URLs need the same guard at call time as in step 4 (`credentials/safe-url.ts`): public addresses only, checked at connect, and no redirects.
   - `ChatOpenAI` also serves custom endpoints through `configuration.baseURL`.
   - `ChatAnthropic`
   - `ChatGoogleGenerativeAI`

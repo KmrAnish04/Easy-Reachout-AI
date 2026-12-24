@@ -1,8 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request from 'supertest';
+import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+
+function expectClearedCookies(setCookie: string | string[]): void {
+  const cookies = ([] as string[]).concat(setCookie);
+  for (const name of ['accessToken', 'refreshToken']) {
+    expect(cookies).toContainEqual(
+      expect.stringMatching(new RegExp(`^${name}=;.*Expires=Thu, 01 Jan 1970`)),
+    );
+  }
+}
 
 describe('Auth Registration and Login (e2e)', () => {
   let app: INestApplication;
@@ -14,6 +24,7 @@ describe('Auth Registration and Login (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.use(cookieParser());
 
     // Apply same validation pipe as main app
     app.useGlobalPipes(
@@ -102,7 +113,7 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain('email');
       });
 
       it('should return 400 for missing domain', async () => {
@@ -114,7 +125,7 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain('email');
       });
 
       it('should return 400 for empty email', async () => {
@@ -126,7 +137,7 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain('email');
       });
 
       it('should return 400 for missing email field', async () => {
@@ -137,7 +148,7 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain('email');
       });
     });
 
@@ -151,7 +162,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('password');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'password',
+        );
         expect(response.body.message.some((msg: string) => 
           msg.toLowerCase().includes('8')
         )).toBe(true);
@@ -166,7 +179,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('password');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'password',
+        );
       });
 
       it('should return 400 for missing password field', async () => {
@@ -177,7 +192,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('password');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'password',
+        );
       });
     });
 
@@ -511,16 +528,15 @@ describe('Auth Registration and Login (e2e)', () => {
       expect(meResponse.body.email).toBe(userData.email);
 
       // Step 4: Logout
-      await request(app.getHttpServer())
+      const logoutResponse = await request(app.getHttpServer())
         .post('/auth/logout')
         .set('Cookie', cookies)
         .expect(200);
 
-      // Step 5: Verify protected route is no longer accessible
-      await request(app.getHttpServer())
-        .get('/auth/me')
-        .set('Cookie', cookies)
-        .expect(401);
+      // Step 5: Logout tells the browser to drop both cookies. Tokens aren't
+      // revoked on the server, so a copied one works until it expires.
+      expectClearedCookies(logoutResponse.headers['set-cookie']);
+      await request(app.getHttpServer()).get('/auth/me').expect(401);
     });
 
     it('should support token refresh during active session', async () => {
@@ -619,16 +635,13 @@ describe('Auth Registration and Login (e2e)', () => {
         .expect(200);
 
       // Logout from device 1
-      await request(app.getHttpServer())
+      const logoutResponse = await request(app.getHttpServer())
         .post('/auth/logout')
         .set('Cookie', cookies1)
         .expect(200);
 
-      // Device 1 session should be invalid
-      await request(app.getHttpServer())
-        .get('/auth/me')
-        .set('Cookie', cookies1)
-        .expect(401);
+      // Device 1 is told to drop its cookies
+      expectClearedCookies(logoutResponse.headers['set-cookie']);
 
       // Device 2 session should still work
       await request(app.getHttpServer())

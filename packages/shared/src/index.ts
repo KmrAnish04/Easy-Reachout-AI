@@ -11,3 +11,5 @@ export const SHARED_PACKAGE_VERSION = '0.1.0';
 export type HealthResponse = {
   status: 'ok';
 };
+
+export * from './ai-credentials';
