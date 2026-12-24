@@ -75,6 +75,23 @@ describe('PasswordService', () => {
       expect(result).toBe(false);
     });
 
+    it('should do the same work without a hash, and never match', async () => {
+      const hash = await service.hashPassword('testPassword123');
+      const time = async (stored: string | null) => {
+        const start = performance.now();
+        const matches = await service.verifyPassword('guess', stored);
+        expect(matches).toBe(false);
+        return performance.now() - start;
+      };
+
+      await time(null); // waits for the decoy hash
+      const real = await time(hash);
+      const decoy = await time(null);
+
+      // Skipping the work would be over 100 times faster.
+      expect(decoy).toBeGreaterThan(real / 10);
+    });
+
     it('should handle malformed hash', async () => {
       const password = 'testPassword123';
       const malformedHash = '$argon2id$v=19$m=65536$invalid';

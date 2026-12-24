@@ -12,10 +12,11 @@ jest.mock('@nestjs/jwt', () => ({
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { AuthService, JwtPayload } from './auth.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { EmailTakenError, UsersRepository } from '../users/users.repository';
 import { PasswordService } from './password.service';
+import { SessionsRepository } from './sessions.repository';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -31,11 +32,15 @@ describe('AuthService', () => {
     }),
   };
 
-  const mockPrismaService = {
-    user: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-    },
+  const mockUsers = {
+    findByEmail: jest.fn(),
+    create: jest.fn(),
+  };
+
+  const mockSessions = {
+    start: jest.fn(),
+    findUser: jest.fn(),
+    end: jest.fn(),
   };
 
   const mockPasswordService = {
@@ -51,7 +56,8 @@ describe('AuthService', () => {
         AuthService,
         JwtService,
         { provide: ConfigService, useValue: mockConfigService },
-        { provide: PrismaService, useValue: mockPrismaService },
+        { provide: UsersRepository, useValue: mockUsers },
+        { provide: SessionsRepository, useValue: mockSessions },
         { provide: PasswordService, useValue: mockPasswordService },
       ],
     }).compile();
@@ -66,9 +72,9 @@ describe('AuthService', () => {
     const userId = '123e4567-e89b-12d3-a456-426614174000';
 
     it('should successfully register a new user with valid email and password', async () => {
-      mockPrismaService.user.findUnique.mockResolvedValue(null);
+      mockUsers.findByEmail.mockResolvedValue(null);
       mockPasswordService.hashPassword.mockResolvedValue(hashedPassword);
-      mockPrismaService.user.create.mockResolvedValue({
+      mockUsers.create.mockResolvedValue({
         id: userId,
         email: validEmail,
         passwordHash: hashedPassword,
@@ -82,57 +88,18 @@ describe('AuthService', () => {
         id: userId,
         email: validEmail,
       });
-      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
-        where: { email: validEmail },
-      });
+      expect(mockUsers.findByEmail).toHaveBeenCalledWith(validEmail);
       expect(mockPasswordService.hashPassword).toHaveBeenCalledWith(
         validPassword,
       );
-      expect(mockPrismaService.user.create).toHaveBeenCalledWith({
-        data: {
-          email: validEmail,
-          passwordHash: hashedPassword,
-        },
+      expect(mockUsers.create).toHaveBeenCalledWith({
+        email: validEmail,
+        passwordHash: hashedPassword,
       });
     });
 
-    it('should throw BadRequestException for password less than 8 characters', async () => {
-      const shortPassword = '1234567'; // 7 characters
-
-      await expect(service.register(validEmail, shortPassword)).rejects.toThrow(
-        BadRequestException,
-      );
-      await expect(service.register(validEmail, shortPassword)).rejects.toThrow(
-        'Password must be at least 8 characters',
-      );
-
-      // Should not check database or hash password
-      expect(mockPrismaService.user.findUnique).not.toHaveBeenCalled();
-      expect(mockPasswordService.hashPassword).not.toHaveBeenCalled();
-    });
-
-    it('should throw BadRequestException for invalid email format', async () => {
-      const invalidEmails = [
-        'notanemail',
-        '@nodomain.com',
-        'user@',
-        'user name@domain.com',
-      ];
-
-      // The email validation should fail before any service calls
-      for (const invalidEmail of invalidEmails) {
-        try {
-          await service.register(invalidEmail, validPassword);
-          fail('Expected BadRequestException to be thrown');
-        } catch (error: any) {
-          expect(error).toBeInstanceOf(BadRequestException);
-          expect(error.message).toBe('Invalid email format');
-        }
-      }
-    });
-
     it('should throw ConflictException when email already exists', async () => {
-      mockPrismaService.user.findUnique.mockResolvedValue({
+      mockUsers.findByEmail.mockResolvedValue({
         id: userId,
         email: validEmail,
         passwordHash: hashedPassword,
@@ -147,18 +114,37 @@ describe('AuthService', () => {
         'Email already registered',
       );
 
-      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
-        where: { email: validEmail },
-      });
+      expect(mockUsers.findByEmail).toHaveBeenCalledWith(validEmail);
       // Should not proceed to hash password or create user
       expect(mockPasswordService.hashPassword).not.toHaveBeenCalled();
-      expect(mockPrismaService.user.create).not.toHaveBeenCalled();
+      expect(mockUsers.create).not.toHaveBeenCalled();
+    });
+
+    it('should throw ConflictException when another request takes the email first', async () => {
+      mockUsers.findByEmail.mockResolvedValue(null);
+      mockPasswordService.hashPassword.mockResolvedValue(hashedPassword);
+      mockUsers.create.mockRejectedValue(new EmailTakenError());
+
+      await expect(service.register(validEmail, validPassword)).rejects.toThrow(
+        new ConflictException('Email already registered'),
+      );
+    });
+
+    it('should pass on other database errors', async () => {
+      const failure = new Error('connection lost');
+      mockUsers.findByEmail.mockResolvedValue(null);
+      mockPasswordService.hashPassword.mockResolvedValue(hashedPassword);
+      mockUsers.create.mockRejectedValue(failure);
+
+      await expect(service.register(validEmail, validPassword)).rejects.toBe(
+        failure,
+      );
     });
 
     it('should hash password before storing in database', async () => {
-      mockPrismaService.user.findUnique.mockResolvedValue(null);
+      mockUsers.findByEmail.mockResolvedValue(null);
       mockPasswordService.hashPassword.mockResolvedValue(hashedPassword);
-      mockPrismaService.user.create.mockResolvedValue({
+      mockUsers.create.mockResolvedValue({
         id: userId,
         email: validEmail,
         passwordHash: hashedPassword,
@@ -174,11 +160,9 @@ describe('AuthService', () => {
       );
 
       // Verify user is created with the hashed password, not plain text
-      expect(mockPrismaService.user.create).toHaveBeenCalledWith({
-        data: {
-          email: validEmail,
-          passwordHash: hashedPassword,
-        },
+      expect(mockUsers.create).toHaveBeenCalledWith({
+        email: validEmail,
+        passwordHash: hashedPassword,
       });
 
       // Ensure the hashed password is different from plain password
@@ -186,9 +170,9 @@ describe('AuthService', () => {
     });
 
     it('should return only id and email, excluding passwordHash', async () => {
-      mockPrismaService.user.findUnique.mockResolvedValue(null);
+      mockUsers.findByEmail.mockResolvedValue(null);
       mockPasswordService.hashPassword.mockResolvedValue(hashedPassword);
-      mockPrismaService.user.create.mockResolvedValue({
+      mockUsers.create.mockResolvedValue({
         id: userId,
         email: validEmail,
         passwordHash: hashedPassword,
@@ -218,11 +202,11 @@ describe('AuthService', () => {
 
       mockSign.mockReturnValue(expectedToken);
 
-      const result = service.generateAccessToken(userId, email);
+      const result = service.generateAccessToken(userId, email, 'session-1');
 
       expect(result).toBe(expectedToken);
       expect(mockSign).toHaveBeenCalledWith(
-        { sub: userId, email },
+        { sub: userId, email, sid: 'session-1' },
         {
           secret: 'test-secret-key-with-at-least-32-characters',
           expiresIn: '15m',
@@ -234,7 +218,7 @@ describe('AuthService', () => {
       const userId = 'user-id';
       const email = 'user@example.com';
 
-      service.generateAccessToken(userId, email);
+      service.generateAccessToken(userId, email, 'session-1');
 
       expect(mockConfigService.get).toHaveBeenCalledWith('JWT_SECRET');
     });
@@ -248,11 +232,11 @@ describe('AuthService', () => {
 
       mockSign.mockReturnValue(expectedToken);
 
-      const result = service.generateRefreshToken(userId, email);
+      const result = service.generateRefreshToken(userId, email, 'session-1');
 
       expect(result).toBe(expectedToken);
       expect(mockSign).toHaveBeenCalledWith(
-        { sub: userId, email },
+        { sub: userId, email, sid: 'session-1' },
         {
           secret: 'test-refresh-secret-key-with-at-least-32-characters',
           expiresIn: '7d',
@@ -264,7 +248,7 @@ describe('AuthService', () => {
       const userId = 'user-id';
       const email = 'user@example.com';
 
-      service.generateRefreshToken(userId, email);
+      service.generateRefreshToken(userId, email, 'session-1');
 
       expect(mockConfigService.get).toHaveBeenCalledWith('JWT_REFRESH_SECRET');
     });
@@ -324,6 +308,78 @@ describe('AuthService', () => {
     });
   });
 
+  describe('refreshAccessToken', () => {
+    it('should sign a new access token for the user of the session', async () => {
+      mockVerifyAsync.mockResolvedValue({
+        sub: 'user-1',
+        email: 'old@b.co',
+        sid: 'session-1',
+      });
+      mockSessions.findUser.mockResolvedValue({
+        id: 'user-1',
+        email: 'a@b.co',
+      });
+      mockSign.mockReturnValueOnce('new-access-token');
+
+      expect(await service.refreshAccessToken('refresh-token')).toBe(
+        'new-access-token',
+      );
+      expect(mockSign).toHaveBeenCalledWith(
+        { sub: 'user-1', email: 'a@b.co', sid: 'session-1' },
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    it.each([
+      ['whose session has ended', { sub: 'u', email: 'a@b.co', sid: 'ended' }],
+      ['from before sessions existed', { sub: 'u', email: 'a@b.co' }],
+    ])('should reject a token %s', async (_case, payload) => {
+      mockVerifyAsync.mockResolvedValue(payload);
+      mockSessions.findUser.mockResolvedValue(null);
+
+      await expect(service.refreshAccessToken('token')).rejects.toThrow(
+        'Invalid refresh token',
+      );
+      expect(mockSign).not.toHaveBeenCalled();
+    });
+
+    it('should not sign anything for an invalid refresh token', async () => {
+      mockVerifyAsync.mockRejectedValue(new Error('jwt expired'));
+
+      await expect(service.refreshAccessToken('bad')).rejects.toThrow(
+        'Invalid refresh token',
+      );
+      expect(mockSign).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('logout', () => {
+    it('should end the session of the refresh token', async () => {
+      mockVerifyAsync.mockResolvedValue({ sub: 'u', sid: 'session-1' });
+
+      await service.logout('refresh-token');
+
+      expect(mockSessions.end).toHaveBeenCalledWith('session-1');
+    });
+
+    it('should ignore an invalid token', async () => {
+      mockVerifyAsync.mockRejectedValue(new Error('jwt expired'));
+
+      await service.logout('bad');
+
+      expect(mockSessions.end).not.toHaveBeenCalled();
+    });
+
+    it('should not hide a database failure', async () => {
+      mockVerifyAsync.mockResolvedValue({ sub: 'u', sid: 'session-1' });
+      mockSessions.end.mockRejectedValueOnce(new Error('connection lost'));
+
+      await expect(service.logout('refresh-token')).rejects.toThrow(
+        'connection lost',
+      );
+    });
+  });
+
   describe('login', () => {
     const validEmail = 'test@example.com';
     const validPassword = 'password123';
@@ -334,7 +390,7 @@ describe('AuthService', () => {
 
     it('should successfully login with valid credentials and return tokens and user data', async () => {
       // Mock user found in database
-      mockPrismaService.user.findUnique.mockResolvedValue({
+      mockUsers.findByEmail.mockResolvedValue({
         id: userId,
         email: validEmail,
         passwordHash: passwordHash,
@@ -344,6 +400,8 @@ describe('AuthService', () => {
 
       // Mock password verification success
       mockPasswordService.verifyPassword.mockResolvedValue(true);
+
+      mockSessions.start.mockResolvedValue('session-1');
 
       // Mock token generation
       mockSign
@@ -363,9 +421,7 @@ describe('AuthService', () => {
       });
 
       // Verify user lookup was called
-      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
-        where: { email: validEmail },
-      });
+      expect(mockUsers.findByEmail).toHaveBeenCalledWith(validEmail);
 
       // Verify password was verified
       expect(mockPasswordService.verifyPassword).toHaveBeenCalledWith(
@@ -373,25 +429,33 @@ describe('AuthService', () => {
         passwordHash,
       );
 
-      // Verify tokens were generated with correct parameters
-      expect(mockSign).toHaveBeenCalledTimes(2);
+      // Both tokens name the session that was started
+      const [startedFor, expiresAt] = mockSessions.start.mock.calls[0];
+      expect(startedFor).toBe(userId);
+      const days = (expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+      expect(days).toBeCloseTo(7, 2);
+      expect(mockSign.mock.calls.map(([payload]) => payload.sid)).toEqual([
+        'session-1',
+        'session-1',
+      ]);
     });
 
     it('should return 401 error when email does not exist', async () => {
       // Mock user not found in database
-      mockPrismaService.user.findUnique.mockResolvedValue(null);
+      mockUsers.findByEmail.mockResolvedValue(null);
 
       await expect(service.login(validEmail, validPassword)).rejects.toThrow(
         'Invalid email or password',
       );
 
       // Verify user lookup was attempted
-      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
-        where: { email: validEmail },
-      });
+      expect(mockUsers.findByEmail).toHaveBeenCalledWith(validEmail);
 
-      // Verify password verification was not called
-      expect(mockPasswordService.verifyPassword).not.toHaveBeenCalled();
+      // A password is still checked, so the answer takes as long
+      expect(mockPasswordService.verifyPassword).toHaveBeenCalledWith(
+        validPassword,
+        null,
+      );
 
       // Verify tokens were not generated
       expect(mockSign).not.toHaveBeenCalled();
@@ -399,7 +463,7 @@ describe('AuthService', () => {
 
     it('should return 401 error when password is incorrect', async () => {
       // Mock user found in database
-      mockPrismaService.user.findUnique.mockResolvedValue({
+      mockUsers.findByEmail.mockResolvedValue({
         id: userId,
         email: validEmail,
         passwordHash: passwordHash,
@@ -415,9 +479,7 @@ describe('AuthService', () => {
       );
 
       // Verify user lookup was called
-      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
-        where: { email: validEmail },
-      });
+      expect(mockUsers.findByEmail).toHaveBeenCalledWith(validEmail);
 
       // Verify password was verified
       expect(mockPasswordService.verifyPassword).toHaveBeenCalledWith(
@@ -431,7 +493,7 @@ describe('AuthService', () => {
 
     it('should not reveal whether email exists in error messages', async () => {
       // Test 1: Non-existent email
-      mockPrismaService.user.findUnique.mockResolvedValue(null);
+      mockUsers.findByEmail.mockResolvedValue(null);
 
       let errorMessage1: string | undefined;
       try {
@@ -441,7 +503,7 @@ describe('AuthService', () => {
       }
 
       // Test 2: Existing email with wrong password
-      mockPrismaService.user.findUnique.mockResolvedValue({
+      mockUsers.findByEmail.mockResolvedValue({
         id: userId,
         email: validEmail,
         passwordHash: passwordHash,

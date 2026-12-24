@@ -1,30 +1,23 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { withoutAuthLimits } from './auth-limits';
+import { findCookie, setCookies } from './cookies';
 
 describe('AuthController (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await withoutAuthLimits(
+      Test.createTestingModule({ imports: [AppModule] }),
+    ).compile();
 
     app = moduleFixture.createNestApplication();
     app.use(cookieParser());
-
-    // Apply same validation pipe as main app
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
 
     prisma = app.get<PrismaService>(PrismaService);
 
@@ -61,19 +54,11 @@ describe('AuthController (e2e)', () => {
         .expect(200);
 
       // Extract cookies from login response
-      const cookies = loginResponse.headers['set-cookie'];
-      expect(cookies).toBeDefined();
-      expect(cookies.length).toBeGreaterThanOrEqual(2);
-
-      // Verify we have both accessToken and refreshToken cookies
-      const hasAccessToken = cookies.some((cookie: string) =>
-        cookie.startsWith('accessToken='),
-      );
-      const hasRefreshToken = cookies.some((cookie: string) =>
-        cookie.startsWith('refreshToken='),
-      );
-      expect(hasAccessToken).toBe(true);
-      expect(hasRefreshToken).toBe(true);
+      const cookies = setCookies(loginResponse);
+      expect(cookies).toEqual([
+        expect.stringMatching(/^accessToken=./),
+        expect.stringMatching(/^refreshToken=./),
+      ]);
 
       // Now test logout endpoint
       const logoutResponse = await request(app.getHttpServer())
@@ -82,23 +67,10 @@ describe('AuthController (e2e)', () => {
         .expect(200);
 
       // Verify that logout clears the cookies
-      const logoutCookies = logoutResponse.headers['set-cookie'];
-      expect(logoutCookies).toBeDefined();
-
-      // Check that cookies are cleared (should have Max-Age=0 or Expires in past)
-      const clearedAccessToken = logoutCookies.some(
-        (cookie: string) =>
-          cookie.startsWith('accessToken=') &&
-          (cookie.includes('Max-Age=0') || cookie.includes('Expires=')),
-      );
-      const clearedRefreshToken = logoutCookies.some(
-        (cookie: string) =>
-          cookie.startsWith('refreshToken=') &&
-          (cookie.includes('Max-Age=0') || cookie.includes('Expires=')),
-      );
-
-      expect(clearedAccessToken).toBe(true);
-      expect(clearedRefreshToken).toBe(true);
+      expect(setCookies(logoutResponse)).toEqual([
+        expect.stringMatching(/^accessToken=;.*Expires=Thu, 01 Jan 1970/),
+        expect.stringMatching(/^refreshToken=;.*Expires=Thu, 01 Jan 1970/),
+      ]);
     });
 
     it('should return 200 OK even without authentication cookies', async () => {
@@ -161,12 +133,10 @@ describe('AuthController (e2e)', () => {
         .set('Cookie', cookies)
         .expect(200);
 
-      const clearedCookies = logoutResponse.headers['set-cookie'];
-
       // Try to use the cleared cookies (they should be empty/expired)
       await request(app.getHttpServer())
         .get('/auth/me')
-        .set('Cookie', clearedCookies || [])
+        .set('Cookie', setCookies(logoutResponse))
         .expect(401);
     });
   });
@@ -238,13 +208,8 @@ describe('AuthController (e2e)', () => {
         .send(testUser)
         .expect(200);
 
-      const cookies = loginResponse.headers['set-cookie'];
-
       // Extract only the refreshToken cookie
-      const refreshTokenCookie = cookies.find((cookie: string) =>
-        cookie.startsWith('refreshToken='),
-      );
-      expect(refreshTokenCookie).toBeDefined();
+      const refreshTokenCookie = findCookie(loginResponse, 'refreshToken');
 
       // Call refresh endpoint
       const refreshResponse = await request(app.getHttpServer())
@@ -253,13 +218,7 @@ describe('AuthController (e2e)', () => {
         .expect(200);
 
       // Verify new access token is set
-      const refreshedCookies = refreshResponse.headers['set-cookie'];
-      expect(refreshedCookies).toBeDefined();
-
-      const newAccessToken = refreshedCookies.find((cookie: string) =>
-        cookie.startsWith('accessToken='),
-      );
-      expect(newAccessToken).toBeDefined();
+      const newAccessToken = findCookie(refreshResponse, 'accessToken');
 
       // Verify the new access token has correct properties
       expect(newAccessToken).toContain('HttpOnly');
@@ -270,7 +229,7 @@ describe('AuthController (e2e)', () => {
       // Verify new access token works with protected route
       await request(app.getHttpServer())
         .get('/auth/me')
-        .set('Cookie', refreshedCookies)
+        .set('Cookie', newAccessToken)
         .expect(200)
         .expect((res) => {
           expect(res.body.email).toBe(testUser.email);
@@ -330,10 +289,7 @@ describe('AuthController (e2e)', () => {
         .send(testUser)
         .expect(200);
 
-      const cookies = loginResponse.headers['set-cookie'];
-      const refreshTokenCookie = cookies.find((cookie: string) =>
-        cookie.startsWith('refreshToken='),
-      );
+      const refreshTokenCookie = findCookie(loginResponse, 'refreshToken');
 
       // Call refresh endpoint
       const refreshResponse = await request(app.getHttpServer())
@@ -341,10 +297,7 @@ describe('AuthController (e2e)', () => {
         .set('Cookie', [refreshTokenCookie])
         .expect(200);
 
-      const refreshedCookies = refreshResponse.headers['set-cookie'];
-      const newAccessToken = refreshedCookies.find((cookie: string) =>
-        cookie.startsWith('accessToken='),
-      );
+      const newAccessToken = findCookie(refreshResponse, 'accessToken');
 
       // Verify Max-Age is set to 15 minutes (900 seconds)
       expect(newAccessToken).toContain('Max-Age=900');

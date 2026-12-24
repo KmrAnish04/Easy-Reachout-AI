@@ -4,6 +4,13 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { Request } from 'express';
+import { ValidatedUser } from './jwt.strategy';
+
+/** A request that passed JwtAuthGuard. */
+export interface AuthenticatedRequest extends Request {
+  user: ValidatedUser;
+}
 
 /**
  * JWT authentication guard

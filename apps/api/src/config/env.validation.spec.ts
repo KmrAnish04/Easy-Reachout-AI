@@ -11,6 +11,8 @@ describe('validateEnv', () => {
       ...aiKeys,
       NODE_ENV: 'development',
       PORT: '3001',
+      FRONTEND_URL: 'http://localhost:3000',
+      TRUST_PROXY_HOPS: '1',
       DATABASE_URL:
         'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
@@ -93,6 +95,7 @@ describe('validateEnv', () => {
     const configProduction = {
       ...aiKeys,
       NODE_ENV: 'production',
+      FRONTEND_URL: 'https://app.example.com',
       DATABASE_URL:
         'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
@@ -202,5 +205,48 @@ describe('validateEnv', () => {
     expect(() => validateEnv(config)).toThrow(
       'AI_KEY_ENC_ACTIVE_VERSION: has no key in AI_KEY_ENC_KEYS',
     );
+  });
+
+  describe('FRONTEND_URL, proxies and JWT secrets', () => {
+    const base = {
+      ...aiKeys,
+      DATABASE_URL:
+        'postgresql://postgres:postgres@localhost:5432/easyreachout',
+      JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
+      JWT_REFRESH_SECRET: 'a-different-secure-refresh-secret-min-32-chars',
+    };
+
+    it('should default FRONTEND_URL outside production only', () => {
+      expect(validateEnv(base).FRONTEND_URL).toBe('http://localhost:3000');
+      expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).toThrow(
+        'FRONTEND_URL: is required in production',
+      );
+    });
+
+    it.each(['https://a.example/', 'https://a.example/app', 'a.example', ''])(
+      'should reject %j as FRONTEND_URL',
+      (FRONTEND_URL) => {
+        expect(() => validateEnv({ ...base, FRONTEND_URL })).toThrow(
+          'FRONTEND_URL: must look like',
+        );
+      },
+    );
+
+    it('should trust no proxy by default and reject other values', () => {
+      expect(validateEnv(base).TRUST_PROXY_HOPS).toBe('0');
+      expect(() => validateEnv({ ...base, TRUST_PROXY_HOPS: 'yes' })).toThrow(
+        'TRUST_PROXY_HOPS: must be a whole number',
+      );
+    });
+
+    it('should reject identical JWT secrets without printing them', () => {
+      const validate = () =>
+        validateEnv({ ...base, JWT_REFRESH_SECRET: base.JWT_SECRET });
+
+      expect(validate).toThrow(
+        'JWT_REFRESH_SECRET: must be different from JWT_SECRET',
+      );
+      expect(validate).not.toThrow(base.JWT_SECRET);
+    });
   });
 });

@@ -13,3 +13,4 @@ export type HealthResponse = {
 };
 
 export * from './ai-credentials';
+export * from './auth';

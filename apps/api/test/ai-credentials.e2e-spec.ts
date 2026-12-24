@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { aiCredentialListSchema } from '@easy-reachout-ai/shared';
@@ -7,6 +7,8 @@ import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { HostResolver } from '../src/ai/credentials/host-resolver';
 import { ProviderHttp } from '../src/ai/credentials/provider-http';
+import { withoutAuthLimits } from './auth-limits';
+import { findCookie } from './cookies';
 
 // Needs a migrated database with the catalog synced (`ai:sync-catalog`).
 const GOOD_KEY = 'sk-test-good-key-000000000000wxyz';
@@ -35,7 +37,9 @@ describe('/ai/credentials (e2e)', () => {
       },
     ];
 
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    const moduleRef = await withoutAuthLimits(
+      Test.createTestingModule({ imports: [AppModule] }),
+    )
       .overrideProvider(ProviderHttp)
       .useValue({ get: providerGet })
       .overrideProvider(HostResolver)
@@ -44,13 +48,6 @@ describe('/ai/credentials (e2e)', () => {
 
     app = moduleRef.createNestApplication();
     app.use(cookieParser());
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
     await app.init();
     prisma = app.get(PrismaService);
   });
@@ -73,9 +70,7 @@ describe('/ai/credentials (e2e)', () => {
       .post('/auth/login')
       .send(credentials)
       .expect(200);
-    const cookie = (login.headers['set-cookie'] as unknown as string[]).find(
-      (c) => c.startsWith('accessToken='),
-    )!;
+    const cookie = findCookie(login, 'accessToken');
 
     const server = () => app.getHttpServer();
     return {

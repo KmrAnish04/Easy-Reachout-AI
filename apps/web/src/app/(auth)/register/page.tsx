@@ -4,6 +4,7 @@ import { useState, useEffect, FormEvent } from 'react';
 import type { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { registerSchema } from '@easy-reachout-ai/shared';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Card,
@@ -68,9 +69,10 @@ export default function RegisterPage() {
       return;
     }
 
-    // Client-side validation: minimum password length
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+    // Client-side validation: the same rules as the API
+    const input = registerSchema.safeParse({ email, password });
+    if (!input.success) {
+      setError(input.error.issues[0].message);
       return;
     }
 
@@ -84,6 +86,11 @@ export default function RegisterPage() {
         setError(err.response.data.message || 'Email already registered');
       } else if (err.response?.status === 400) {
         setError(err.response.data.message || 'Please check your input');
+      } else if (err.response?.status === 429) {
+        setError(
+          err.response.data.message ||
+            'Too many attempts. Please try again later.',
+        );
       } else if (err.response?.status === 500) {
         setError('An unexpected error occurred. Please try again.');
       } else if (err.message === 'Network Error' || !err.response) {

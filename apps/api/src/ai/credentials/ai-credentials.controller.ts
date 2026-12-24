@@ -10,21 +10,15 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { Request } from 'express';
 import {
   AiCredentialResponse,
   CreateAiCredentialInput,
   createAiCredentialSchema,
 } from '@easy-reachout-ai/shared';
-import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
-import { ValidatedUser } from '../../auth/jwt.strategy';
+import { AuthenticatedRequest, JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { AiCredentialsService } from './ai-credentials.service';
 import { KeyCheckThrottlerGuard } from './key-check-throttler.guard';
-
-interface AuthenticatedRequest extends Request {
-  user: ValidatedUser;
-}
 
 @Controller('ai/credentials')
 @UseGuards(JwtAuthGuard)

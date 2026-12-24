@@ -8,15 +8,11 @@ import React, {
   ReactNode,
 } from 'react';
 import { useRouter } from 'next/navigation';
+import type { UserResponse } from '@easy-reachout-ai/shared';
 import { api } from '@/lib/axios';
 
-interface User {
-  id: string;
-  email: string;
-}
-
 interface AuthContextType {
-  user: User | null;
+  user: UserResponse | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -30,7 +26,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
@@ -42,7 +38,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   const checkAuth = async () => {
     setIsLoading(true);
     try {
-      const response = await api.get<User>('/auth/me');
+      const response = await api.get<UserResponse>('/auth/me');
       setUser(response.data);
     } catch (error) {
       setUser(null);
@@ -54,7 +50,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      const response = await api.post<User>('/auth/login', { email, password });
+      const response = await api.post<UserResponse>('/auth/login', {
+        email,
+        password,
+      });
       setUser(response.data);
       router.push('/jobs');
       // Errors pass through, so the component can display them

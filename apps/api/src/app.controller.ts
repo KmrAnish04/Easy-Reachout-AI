@@ -1,14 +1,14 @@
 import { Controller, Get } from '@nestjs/common';
-import { PrismaService } from './prisma/prisma.service';
+import { HealthRepository } from './prisma/health.repository';
 
 @Controller()
 export class AppController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly health: HealthRepository) {}
 
   @Get('health')
   async getHealth(): Promise<{ status: string }> {
     // Verify database connectivity
-    await this.prisma.$queryRaw`SELECT 1`;
+    await this.health.ping();
     return { status: 'ok' };
   }
 }

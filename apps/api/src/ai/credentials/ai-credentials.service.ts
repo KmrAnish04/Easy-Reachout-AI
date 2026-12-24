@@ -9,27 +9,24 @@ import {
   AiCredentialResponse,
   CreateAiCredentialInput,
 } from '@easy-reachout-ai/shared';
-import { PrismaService } from '../../prisma/prisma.service';
 import { AiCatalogService } from '../catalog/ai-catalog.service';
 import { KeyVaultService } from '../crypto/key-vault.service';
-import { KeyCheckResult, KeyVerifierService } from './key-verifier.service';
-import { loggedKeyCheck } from './logged-key-check';
+import { AiCredentialsRepository } from './ai-credentials.repository';
+import { KeyCheckService } from './key-check.service';
+import { KeyCheckResult } from './key-verifier.service';
 
 /** Users' own provider keys. */
 @Injectable()
 export class AiCredentialsService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly credentials: AiCredentialsRepository,
     private readonly catalog: AiCatalogService,
     private readonly vault: KeyVaultService,
-    private readonly verifier: KeyVerifierService,
+    private readonly keyChecks: KeyCheckService,
   ) {}
 
   async list(userId: string): Promise<AiCredentialResponse[]> {
-    const credentials = await this.prisma.aiCredential.findMany({
-      where: { userId, ownerType: 'USER', status: { not: 'REVOKED' } },
-      orderBy: { createdAt: 'asc' },
-    });
+    const credentials = await this.credentials.findAllForUser(userId);
     return credentials.map(toResponse);
   }
 
@@ -61,23 +58,17 @@ export class AiCredentialsService {
     );
     this.throwIfFailed(result);
 
-    const credential = await this.prisma.aiCredential.create({
-      data: {
-        ownerType: 'USER',
-        userId,
+    const credential = await this.credentials.createForUser(
+      userId,
+      {
         providerId,
         label,
         baseUrl: savedBaseUrl,
         ...this.vault.encrypt(apiKey),
         last4: apiKey.slice(-4),
-        lastVerifiedAt: new Date(),
       },
-    });
-    await this.prisma.aiRequest.update({
-      where: { id: requestId },
-      data: { credentialId: credential.id },
-    });
-
+      requestId,
+    );
     return toResponse(credential);
   }
 
@@ -103,16 +94,12 @@ export class AiCredentialsService {
       credential.baseUrl,
       this.vault.decrypt({ encryptedKey, iv, authTag, keyVersion }),
     );
-    if (result.outcome !== 'invalid_key') this.throwIfFailed(result);
-
-    // Skips a key that was removed while the provider was being asked.
-    await this.prisma.aiCredential.updateMany({
-      where: { id, status: { not: 'REVOKED' } },
-      data:
-        result.outcome === 'ok'
-          ? { status: 'ACTIVE', lastVerifiedAt: new Date(), lastError: null }
-          : { status: 'INVALID', lastError: result.message },
-    });
+    if (result.outcome === 'invalid_key') {
+      await this.credentials.markInvalid(id, result.message);
+    } else {
+      this.throwIfFailed(result);
+      await this.credentials.markVerified(id);
+    }
 
     return toResponse(await this.findOwn(userId, id));
   }
@@ -120,27 +107,16 @@ export class AiCredentialsService {
   /** Keeps the row for history, but destroys the stored key. */
   async remove(userId: string, id: string): Promise<void> {
     await this.findOwn(userId, id);
-    await this.prisma.aiCredential.update({
-      where: { id },
-      data: {
-        status: 'REVOKED',
-        encryptedKey: null,
-        iv: null,
-        authTag: null,
-      },
-    });
+    await this.credentials.revoke(id);
   }
 
   private async findOwn(userId: string, id: string): Promise<AiCredential> {
-    const credential = await this.prisma.aiCredential.findFirst({
-      where: { id, userId, ownerType: 'USER' },
-    });
+    const credential = await this.credentials.findForUser(userId, id);
     // The same answer for another user's key as for a missing one.
     if (!credential) throw new NotFoundException('Key not found');
     return credential;
   }
 
-  /** Runs a key check and records it in `ai_requests`. */
   private async check(
     userId: string,
     provider: AiProvider,
@@ -151,7 +127,7 @@ export class AiCredentialsService {
     const url = baseUrl ?? provider.defaultBaseUrl;
     if (!url) throw new BadRequestException('This key has no base URL');
 
-    return loggedKeyCheck(this.prisma, this.verifier, {
+    return this.keyChecks.check({
       payer: 'USER',
       userId,
       credentialId,

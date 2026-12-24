@@ -1,49 +1,53 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { AiModel, AiModelPrice, AiProvider } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import { AiProvider } from '@prisma/client';
+import {
+  AiCatalogRepository,
+  CatalogModelEntry,
+} from './ai-catalog.repository';
 
-export type CatalogModelEntry = AiModel & {
-  /** The price in effect when the catalog was loaded. */
-  price: AiModelPrice | null;
-};
+export const REFRESH_MS = 5 * 60 * 1000;
 
 /**
- * In-memory copy of the provider and model tables. Call `refresh()` after a
- * sync to pick up changes without restarting.
+ * In-memory copy of the provider and model tables. It is reloaded every few
+ * minutes, so a sync or a price's start date needs no restart.
  */
 @Injectable()
-export class AiCatalogService implements OnModuleInit {
+export class AiCatalogService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(AiCatalogService.name);
   private providers = new Map<string, AiProvider>();
   private models = new Map<string, CatalogModelEntry>();
+  private timer?: NodeJS.Timeout;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly catalog: AiCatalogRepository) {}
 
   async onModuleInit() {
     await this.refresh();
+    this.timer = setInterval(() => {
+      this.refresh().catch((error) =>
+        this.logger.error('Refresh failed, keeping the old catalog', error),
+      );
+    }, REFRESH_MS);
+    this.timer.unref(); // must not keep the process running by itself
+  }
+
+  onModuleDestroy() {
+    clearInterval(this.timer);
   }
 
   async refresh(): Promise<void> {
     const [providers, models] = await Promise.all([
-      this.prisma.aiProvider.findMany(),
-      this.prisma.aiModel.findMany({
-        include: {
-          prices: {
-            where: { effectiveFrom: { lte: new Date() } },
-            orderBy: { effectiveFrom: 'desc' },
-            take: 1,
-          },
-        },
-      }),
+      this.catalog.findProviders(),
+      this.catalog.findModels(),
     ]);
 
     // Swap both at once so readers never see a half-loaded catalog.
     this.providers = new Map(providers.map((p) => [p.id, p]));
-    this.models = new Map(
-      models.map(({ prices, ...model }) => [
-        model.id,
-        { ...model, price: prices[0] ?? null },
-      ]),
-    );
+    this.models = new Map(models.map((m) => [m.id, m]));
   }
 
   getProviders(): AiProvider[] {

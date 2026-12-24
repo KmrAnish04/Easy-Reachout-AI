@@ -1,10 +1,14 @@
 import { ConfigService } from '@nestjs/config';
+import { AiCatalogRepository } from '../src/ai/catalog/ai-catalog.repository';
+import { AiCredentialsRepository } from '../src/ai/credentials/ai-credentials.repository';
+import { KeyCheckService } from '../src/ai/credentials/key-check.service';
 import { KeyVerifierService } from '../src/ai/credentials/key-verifier.service';
 import { KeyVaultService } from '../src/ai/crypto/key-vault.service';
 import {
   PlatformKeyError,
   PlatformKeysService,
 } from '../src/ai/platform-keys/platform-keys.service';
+import { AiRequestsRepository } from '../src/ai/requests/ai-requests.repository';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 const KEY_A = 'sk-test-platform-key-a-00000000aaaa';
@@ -22,10 +26,16 @@ describe('platform keys (e2e)', () => {
     },
   };
   const hosts = { resolve: async () => [{ address: '8.8.8.8', family: 4 }] };
+  const vault = new KeyVaultService(new ConfigService());
+  const credentials = new AiCredentialsRepository(prisma);
   const service = new PlatformKeysService(
-    prisma,
-    new KeyVaultService(new ConfigService()),
-    new KeyVerifierService(http as never, hosts),
+    credentials,
+    new AiCatalogRepository(prisma),
+    vault,
+    new KeyCheckService(
+      new AiRequestsRepository(prisma),
+      new KeyVerifierService(http as never, hosts),
+    ),
   );
 
   async function clear() {
@@ -51,6 +61,27 @@ describe('platform keys (e2e)', () => {
 
     const b = await service.add('openai', KEY_B, { activate: true });
     expect(await activeIds()).toEqual([b.id]);
+  });
+
+  it('links the key to the check that accepted it', async () => {
+    const { id } = await service.add('openai', KEY_A);
+    expect(
+      await prisma.aiRequest.findMany({ where: { payer: 'PLATFORM' } }),
+    ).toMatchObject([{ credentialId: id, status: 'SUCCEEDED' }]);
+  });
+
+  it('saves nothing when the key cannot be linked to its check', async () => {
+    const key = {
+      providerId: 'openai',
+      label: 'x',
+      baseUrl: null,
+      last4: 'aaaa',
+      ...vault.encrypt(KEY_A),
+    };
+    await expect(
+      credentials.createForPlatform(key, 'no-such-check'),
+    ).rejects.toThrow();
+    expect(await service.list()).toEqual([]);
   });
 
   it('does not save a rejected key or log it against a user', async () => {

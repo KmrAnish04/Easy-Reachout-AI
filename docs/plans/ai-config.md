@@ -171,6 +171,51 @@ Add to `apps/api/prisma/schema.prisma`, following the existing style: cuid ids, 
 
 ---
 
+## Step 5b: Repositories
+
+Added 2026-12-25, before steps 6–8 add more services on the same tables. Controllers handle the request, services hold the rules, and only repositories talk to the database.
+
+- [x] `UsersRepository`, `AiCredentialsRepository`, `AiRequestsRepository` and `AiCatalogRepository`, plus `HealthRepository` for `GET /health`.
+  - Methods are named for what they're for (`findForUser(userId, id)`), with no generic base class.
+  - Writes that belong together happen in one repository call, so they succeed or fail together.
+  - Repositories never throw HTTP errors.
+- [x] ESLint blocks `PrismaService` and `PrismaClient` outside `*.repository.ts`. Exceptions: `src/prisma/`, tests, and the `sync-catalog.ts` script.
+- [x] Registering the same email twice at once returns 409, not 500.
+- [x] Saving a key and linking its `key_check` row is one write.
+
+**Done when:** lint passes with the new rule, the unit and e2e tests pass, and the API behaves as before apart from the two fixes above.
+
+---
+
+## Step 5c: Login security
+
+Added 2026-12-25. Not part of the AI layer, but its keys are only as safe as the login in front of them.
+
+- [x] `sessions` table, one row per login. Both tokens carry the session id, and every signed-in request checks it.
+- [x] Logout deletes the session, so copied tokens stop working at once. Other devices stay signed in.
+- [x] Attempt limits, kept in memory like the key-check limit:
+  - login: 10 per 15 minutes per IP address and email, and 50 per 15 minutes per IP address
+  - register: 20 per hour per IP address
+- [x] `TRUST_PROXY_HOPS` says how many proxies sit in front of the API. **Set it when deploying**, or all users share one limit.
+- [x] Login takes as long for an unknown email as for a known one.
+
+**Done when:** e2e tests show that tokens fail after logout and that each limit returns 429, and login times match for known and unknown emails.
+
+---
+
+## Step 5d: Cleanup
+
+Added 2026-12-25.
+
+- [x] The running API reloads the catalog every 5 minutes, so a sync or a price's start date needs no restart. If a reload fails, it keeps the old copy.
+- [x] Unit tests can't reach a database. Tests that need one are e2e tests, which have their own.
+- [x] Register and login use Zod schemas from `packages/shared`, in the API and on the web pages. `class-validator` is gone.
+- [x] `pnpm lint` in the API also checks types, including the e2e tests, which Jest runs without checking.
+
+**Done when:** all tests pass, and the unit tests pass without a database.
+
+---
+
 ## Step 6: Settings and resolver
 
 - [ ] `GET /ai/settings` returns the mode, fallback flag and model choice per tier.

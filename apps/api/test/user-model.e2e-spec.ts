@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PrismaService } from './prisma.service';
+import { PrismaService } from '../src/prisma/prisma.service';
 
-describe('User Model', () => {
+describe('User Model (e2e)', () => {
   let prisma: PrismaService;
 
   beforeEach(async () => {
@@ -11,22 +11,10 @@ describe('User Model', () => {
 
     prisma = module.get<PrismaService>(PrismaService);
     await prisma.onModuleInit();
+    await prisma.user.deleteMany({});
   });
 
   afterEach(async () => {
-    // Clean up test data
-    await prisma.user.deleteMany({
-      where: {
-        email: {
-          in: [
-            'test@example.com',
-            'TEST@EXAMPLE.COM',
-            'Test@Example.Com',
-            'unique@test.com',
-          ],
-        },
-      },
-    });
     await prisma.onModuleDestroy();
   });
 

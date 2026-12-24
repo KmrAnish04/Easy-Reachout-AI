@@ -1,13 +1,23 @@
+import { Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { AiCatalogService } from './ai-catalog.service';
+import { AiCatalogRepository } from './ai-catalog.repository';
+import { AiCatalogService, REFRESH_MS } from './ai-catalog.service';
 
 describe('AiCatalogService', () => {
   const findProviders = jest.fn();
   const findModels = jest.fn();
-  const service = new AiCatalogService({
-    aiProvider: { findMany: findProviders },
-    aiModel: { findMany: findModels },
-  } as unknown as PrismaService);
+  const service = new AiCatalogService(
+    new AiCatalogRepository({
+      aiProvider: { findMany: findProviders },
+      aiModel: { findMany: findModels },
+    } as unknown as PrismaService),
+  );
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    service.onModuleDestroy();
+    jest.useRealTimers();
+  });
 
   it('loads the catalog on startup and replaces it on refresh', async () => {
     findProviders.mockResolvedValue([{ id: 'p' }]);
@@ -28,5 +38,30 @@ describe('AiCatalogService', () => {
 
     expect(service.getProviders()).toEqual([]);
     expect(service.getModel('m1')).toBeUndefined();
+  });
+
+  it('picks up changes by itself, and keeps the old copy on failure', async () => {
+    const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    findModels.mockResolvedValue([]);
+    findProviders.mockResolvedValue([{ id: 'old' }]);
+    await service.onModuleInit();
+
+    findProviders.mockRejectedValueOnce(new Error('connection lost'));
+    await jest.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(service.getProviders()).toEqual([{ id: 'old' }]);
+    expect(logged).toHaveBeenCalledTimes(1);
+
+    findProviders.mockResolvedValue([{ id: 'new' }]);
+    await jest.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(service.getProviders()).toEqual([{ id: 'new' }]);
+  });
+
+  it('stops refreshing when the app closes', async () => {
+    await service.onModuleInit();
+    service.onModuleDestroy();
+    findProviders.mockClear();
+
+    await jest.advanceTimersByTimeAsync(REFRESH_MS * 2);
+    expect(findProviders).not.toHaveBeenCalled();
   });
 });

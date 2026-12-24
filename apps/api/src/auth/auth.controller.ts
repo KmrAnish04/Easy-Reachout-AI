@@ -10,19 +10,26 @@ import {
   UseGuards,
   UnauthorizedException,
 } from '@nestjs/common';
+import { hours, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { Request, Response } from 'express';
-import { AuthService, UserResponse } from './auth.service';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { ValidatedUser } from './jwt.strategy';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
+import {
+  LoginInput,
+  loginSchema,
+  RegisterInput,
+  registerSchema,
+  UserResponse,
+} from '@easy-reachout-ai/shared';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { AuthService, SESSION_MS } from './auth.service';
+import { AuthenticatedRequest, JwtAuthGuard } from './jwt-auth.guard';
+import { LoginThrottlerGuard } from './login-throttler.guard';
 
-/**
- * Request interface with authenticated user
- */
-interface AuthenticatedRequest extends Request {
-  user: ValidatedUser;
-}
+const cookieOptions = {
+  httpOnly: true, // Prevent JavaScript access (XSS protection)
+  secure: true, // HTTPS only
+  sameSite: 'strict', // CSRF protection
+  path: '/',
+} as const;
 
 /**
  * AuthController handles authentication endpoints
@@ -35,71 +42,71 @@ export class AuthController {
   /**
    * Register a new user
    * POST /auth/register
-   * @param dto - Registration data (email, password)
+   * @param body - Registration data (email, password)
    * @returns User object with id and email
    * @throws 400 Bad Request if validation fails
    * @throws 409 Conflict if email already exists
+   * @throws 429 Too Many Requests after 20 tries an hour from one IP address
    */
   @Post('register')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: hours(1) } })
   @HttpCode(HttpStatus.CREATED)
-  async register(@Body() dto: RegisterDto): Promise<UserResponse> {
-    return await this.authService.register(dto.email, dto.password);
+  async register(
+    @Body(new ZodValidationPipe(registerSchema)) body: RegisterInput,
+  ): Promise<UserResponse> {
+    return await this.authService.register(body.email, body.password);
   }
 
   /**
    * Login user with email and password
    * POST /auth/login
    * Sets HttpOnly cookies: accessToken (15 min), refreshToken (7 days)
-   * @param dto - Login credentials (email, password)
+   * @param body - Login credentials (email, password)
    * @param response - Express response object for setting cookies
    * @returns User object with id and email
    * @throws 401 Unauthorized if credentials are invalid
+   * @throws 429 Too Many Requests, see LoginThrottlerGuard
    */
   @Post('login')
+  @UseGuards(LoginThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   async login(
-    @Body() dto: LoginDto,
+    @Body(new ZodValidationPipe(loginSchema)) body: LoginInput,
     @Res({ passthrough: true }) response: Response,
   ): Promise<UserResponse> {
     const { accessToken, refreshToken, user } = await this.authService.login(
-      dto.email,
-      dto.password,
+      body.email,
+      body.password,
     );
 
-    // Cookie configuration for security
-    const cookieOptions = {
-      httpOnly: true, // Prevent JavaScript access (XSS protection)
-      secure: true, // HTTPS only
-      sameSite: 'strict' as const, // CSRF protection
-      path: '/',
-    };
-
-    // Set access token cookie with 15-minute expiration
-    response.cookie('accessToken', accessToken, {
-      ...cookieOptions,
-      maxAge: 15 * 60 * 1000, // 15 minutes in milliseconds
-    });
-
-    // Set refresh token cookie with 7-day expiration
+    this.setAccessTokenCookie(response, accessToken);
     response.cookie('refreshToken', refreshToken, {
       ...cookieOptions,
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
+      maxAge: SESSION_MS,
     });
 
     return user;
   }
 
   /**
-   * Logout user by clearing authentication cookies
+   * Logout user by ending the session and clearing authentication cookies
    * POST /auth/logout
+   * @param request - Express request with cookies
    * @param response - Express response object for clearing cookies
    */
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  logout(@Res({ passthrough: true }) response: Response): void {
-    // Clear both cookies
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    // Cleared first, so the browser is signed out even if the rest fails
     response.clearCookie('accessToken', { path: '/' });
     response.clearCookie('refreshToken', { path: '/' });
+
+    const refreshToken = request.cookies?.refreshToken as string | undefined;
+    if (refreshToken) await this.authService.logout(refreshToken);
   }
 
   /**
@@ -139,22 +146,16 @@ export class AuthController {
       throw new UnauthorizedException('Refresh token missing');
     }
 
-    // Validate refresh token and extract payload
-    const payload = await this.authService.validateRefreshToken(refreshToken);
-
-    // Generate new access token
-    const newAccessToken = this.authService.generateAccessToken(
-      payload.sub,
-      payload.email,
+    this.setAccessTokenCookie(
+      response,
+      await this.authService.refreshAccessToken(refreshToken),
     );
+  }
 
-    // Set new access token cookie with 15-minute expiration
-    response.cookie('accessToken', newAccessToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      path: '/',
-      maxAge: 15 * 60 * 1000, // 15 minutes
+  private setAccessTokenCookie(response: Response, token: string): void {
+    response.cookie('accessToken', token, {
+      ...cookieOptions,
+      maxAge: 15 * 60 * 1000, // 15 minutes, like the token itself
     });
   }
 }

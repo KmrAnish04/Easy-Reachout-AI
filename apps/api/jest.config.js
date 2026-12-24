@@ -9,10 +9,9 @@ module.exports = {
   collectCoverageFrom: ['**/*.(t|j)s'],
   coverageDirectory: '../coverage',
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/../test/no-database.ts'],
   moduleNameMapper: {
-    '^@easy-reachout-ai/shared$': '<rootDir>/../../packages/shared/src',
+    '^@easy-reachout-ai/shared$': '<rootDir>/../../../packages/shared/src',
   },
-  transformIgnorePatterns: [
-    'node_modules/(?!(@nestjs/passport|@nestjs/jwt)/)',
-  ],
+  transformIgnorePatterns: ['node_modules/(?!(@nestjs/passport|@nestjs/jwt)/)'],
 };

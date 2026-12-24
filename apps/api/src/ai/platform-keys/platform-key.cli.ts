@@ -11,11 +11,15 @@ import { NestFactory } from '@nestjs/core';
 import { parseArgs } from 'util';
 import { validateEnv } from '../../config/env.validation';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { AiCatalogRepository } from '../catalog/ai-catalog.repository';
+import { AiCredentialsRepository } from '../credentials/ai-credentials.repository';
 import { HostResolver } from '../credentials/host-resolver';
+import { KeyCheckService } from '../credentials/key-check.service';
 import { KeyVerifierService } from '../credentials/key-verifier.service';
 import { ProviderHttp } from '../credentials/provider-http';
 import { KeyVaultService } from '../crypto/key-vault.service';
 import { scrub } from '../crypto/scrub';
+import { AiRequestsRepository } from '../requests/ai-requests.repository';
 import { PlatformKeyError, PlatformKeysService } from './platform-keys.service';
 import { readSecret } from './read-secret';
 
@@ -35,10 +39,14 @@ const USAGE = `Usage:
     PrismaModule,
   ],
   providers: [
+    AiCatalogRepository,
+    AiCredentialsRepository,
+    AiRequestsRepository,
     KeyVaultService,
     HostResolver,
     ProviderHttp,
     KeyVerifierService,
+    KeyCheckService,
     PlatformKeysService,
   ],
 })

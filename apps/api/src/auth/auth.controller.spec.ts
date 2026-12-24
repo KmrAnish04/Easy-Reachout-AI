@@ -15,14 +15,13 @@ jest.mock('@nestjs/passport', () => ({
 }));
 
 import { Test, TestingModule } from '@nestjs/testing';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { Response } from 'express';
-import {
-  BadRequestException,
-  ConflictException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { AuthController } from './auth.controller';
-import { AuthService, UserResponse } from './auth.service';
+import { UserResponse } from '@easy-reachout-ai/shared';
+import { AuthService } from './auth.service';
+import { LoginThrottlerGuard } from './login-throttler.guard';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -42,8 +41,8 @@ describe('AuthController', () => {
     const mockAuthService = {
       register: jest.fn(),
       login: jest.fn(),
-      generateAccessToken: jest.fn(),
-      validateRefreshToken: jest.fn(),
+      refreshAccessToken: jest.fn(),
+      logout: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -54,7 +53,12 @@ describe('AuthController', () => {
           useValue: mockAuthService,
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({})
+      .overrideGuard(LoginThrottlerGuard)
+      .useValue({})
+      .compile();
 
     controller = module.get<AuthController>(AuthController);
     authService = module.get(AuthService);
@@ -85,36 +89,6 @@ describe('AuthController', () => {
         registerDto.password,
       );
       expect(result).toEqual(expectedUser);
-    });
-
-    it('should throw BadRequestException for invalid email format', async () => {
-      const registerDto = {
-        email: 'invalid-email',
-        password: 'SecurePass123',
-      };
-
-      authService.register.mockRejectedValue(
-        new BadRequestException('Invalid email format'),
-      );
-
-      await expect(controller.register(registerDto)).rejects.toThrow(
-        BadRequestException,
-      );
-    });
-
-    it('should throw BadRequestException for password less than 8 characters', async () => {
-      const registerDto = {
-        email: 'user@example.com',
-        password: 'Short1',
-      };
-
-      authService.register.mockRejectedValue(
-        new BadRequestException('Password must be at least 8 characters'),
-      );
-
-      await expect(controller.register(registerDto)).rejects.toThrow(
-        BadRequestException,
-      );
     });
 
     it('should throw ConflictException for duplicate email', async () => {
@@ -232,10 +206,34 @@ describe('AuthController', () => {
   });
 
   describe('logout', () => {
+    const withCookies = (cookies: object) => ({ cookies }) as any;
+
+    it('should end the session', async () => {
+      await controller.logout(
+        withCookies({ refreshToken: 'refresh-token' }),
+        mockResponse(),
+      );
+
+      expect(authService.logout).toHaveBeenCalledWith('refresh-token');
+    });
+
+    it('should clear the cookies even if ending the session fails', async () => {
+      authService.logout.mockRejectedValue(new Error('connection lost'));
+      const response = mockResponse();
+
+      await expect(
+        controller.logout(withCookies({ refreshToken: 'x' }), response),
+      ).rejects.toThrow('connection lost');
+
+      expect(response.clearCookie).toHaveBeenCalledTimes(2);
+    });
+
     it('should clear both accessToken and refreshToken cookies', async () => {
       const response = mockResponse();
 
-      controller.logout(response);
+      await controller.logout(withCookies({}), response);
+
+      expect(authService.logout).not.toHaveBeenCalled();
 
       expect(response.clearCookie).toHaveBeenCalledTimes(2);
       expect(response.clearCookie).toHaveBeenCalledWith('accessToken', {
@@ -291,27 +289,14 @@ describe('AuthController', () => {
         },
       } as any;
 
-      const mockPayload = {
-        sub: 'user-123',
-        email: 'user@example.com',
-      };
-
-      authService.validateRefreshToken.mockResolvedValue(mockPayload);
-      authService.generateAccessToken.mockReturnValue('new-access-token');
+      authService.refreshAccessToken.mockResolvedValue('new-access-token');
 
       const response = mockResponse();
 
       await controller.refresh(mockRequest, response);
 
-      // Verify refresh token was validated
-      expect(authService.validateRefreshToken).toHaveBeenCalledWith(
+      expect(authService.refreshAccessToken).toHaveBeenCalledWith(
         'valid-refresh-token',
-      );
-
-      // Verify new access token was generated
-      expect(authService.generateAccessToken).toHaveBeenCalledWith(
-        'user-123',
-        'user@example.com',
       );
 
       // Verify new access token cookie was set
@@ -340,7 +325,7 @@ describe('AuthController', () => {
       );
 
       // Verify no token validation was attempted
-      expect(authService.validateRefreshToken).not.toHaveBeenCalled();
+      expect(authService.refreshAccessToken).not.toHaveBeenCalled();
       expect(response.cookie).not.toHaveBeenCalled();
     });
 
@@ -351,7 +336,7 @@ describe('AuthController', () => {
         },
       } as any;
 
-      authService.validateRefreshToken.mockRejectedValue(
+      authService.refreshAccessToken.mockRejectedValue(
         new UnauthorizedException('Invalid refresh token'),
       );
 
@@ -372,7 +357,7 @@ describe('AuthController', () => {
         },
       } as any;
 
-      authService.validateRefreshToken.mockRejectedValue(
+      authService.refreshAccessToken.mockRejectedValue(
         new UnauthorizedException('Token expired'),
       );
 
@@ -513,7 +498,7 @@ describe('AuthController', () => {
       const response = mockResponse();
 
       // Note: @HttpCode(200) decorator is applied in the controller
-      controller.logout(response);
+      await controller.logout({ cookies: {} } as any, response);
       expect(response.clearCookie).toHaveBeenCalled();
     });
   });

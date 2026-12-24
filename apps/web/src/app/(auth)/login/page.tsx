@@ -4,6 +4,7 @@ import { useState, useEffect, FormEvent } from 'react';
 import type { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { loginSchema } from '@easy-reachout-ai/shared';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Card,
@@ -56,6 +57,12 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
 
+    const input = loginSchema.safeParse({ email, password });
+    if (!input.success) {
+      setError(input.error.issues[0].message);
+      return;
+    }
+
     try {
       await login(email, password);
       // Router push to /jobs is handled in AuthContext
@@ -66,6 +73,11 @@ export default function LoginPage() {
         setError(err.response.data.message || 'Invalid email or password');
       } else if (err.response?.status === 400) {
         setError(err.response.data.message || 'Please check your input');
+      } else if (err.response?.status === 429) {
+        setError(
+          err.response.data.message ||
+            'Too many attempts. Please try again later.',
+        );
       } else if (err.response?.status === 500) {
         setError('An unexpected error occurred. Please try again.');
       } else if (err.message === 'Network Error' || !err.response) {

@@ -7,6 +7,37 @@ module.exports = {
   },
   overrides: [
     {
+      // Only repositories talk to the database: services hold the rules, and
+      // controllers handle the request.
+      files: ['src/**/*.ts'],
+      excludedFiles: [
+        'src/**/*.repository.ts',
+        'src/**/*.spec.ts',
+        'src/prisma/**',
+        'src/ai/catalog/sync-catalog.ts', // a database script
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: '@prisma/client',
+                importNames: ['PrismaClient'],
+                message: 'Query the database in a *.repository.ts file.',
+              },
+            ],
+            patterns: [
+              {
+                group: ['**/prisma.service'],
+                message: 'Query the database in a *.repository.ts file.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
       // Tests use mocks and untyped HTTP responses, so the rules that guard
       // against `any` mostly report noise here. App code keeps them.
       files: ['src/**/*.spec.ts', 'test/**/*.ts'],

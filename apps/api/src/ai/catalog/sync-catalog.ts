@@ -1,6 +1,7 @@
 /**
  * Writes catalog.ts into the database. Safe to run repeatedly.
- * Run with `pnpm --filter api ai:sync-catalog`.
+ * Run with `pnpm --filter api ai:sync-catalog`. A running API picks up the
+ * changes within a few minutes.
  */
 import { Prisma, PrismaClient } from '@prisma/client';
 import { Catalog, CatalogPrice, catalog } from './catalog';

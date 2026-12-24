@@ -18,6 +18,7 @@ model User {
   planId       String   @default("free") @map("plan_id")
 
   plan         Plan              @relation(fields: [planId], references: [id])
+  sessions     Session[]
   aiSettings   UserAiSettings?
   credentials  AiCredential[]
   modelChoices UserModelChoice[]
@@ -26,6 +27,20 @@ model User {
 
   @@index([email])
   @@map("users")
+}
+
+// One row per login. Tokens name their session, so deleting the row (logout)
+// ends both the access and the refresh token at once.
+model Session {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime @map("expires_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
 }
 
 // ---------------------------------------------------------------------------

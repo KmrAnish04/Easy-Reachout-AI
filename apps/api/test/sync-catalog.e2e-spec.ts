@@ -1,10 +1,10 @@
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
-import { Catalog, CatalogModel } from './catalog';
-import { syncCatalog } from './sync-catalog';
+import { Catalog, CatalogModel } from '../src/ai/catalog/catalog';
+import { syncCatalog } from '../src/ai/catalog/sync-catalog';
 
-// Runs against the real database with throwaway ids, then removes them.
-describe('syncCatalog', () => {
+// Uses throwaway ids and removes them, so the synced catalog stays as it is.
+describe('syncCatalog (e2e)', () => {
   const prisma = new PrismaClient();
   const providerId = `test-${randomUUID()}`;
 
