@@ -293,16 +293,23 @@ Checked live on 2026-12-25: the app's OpenRouter key (FAST and SMART), and a use
 
 ## Step 9: Settings page (`apps/web`)
 
-- [ ] `/settings/ai` in the `(protected)` route group, using shadcn components.
-- [ ] Mode switch (the app's AI or your own key), and the fallback toggle.
-- [ ] Key list:
+- [x] `GET /ai/catalog` lists the providers users can add keys for, with their models and capabilities. Added 2026-12-25: the picker needs it, and nothing served it yet.
+- [x] `/settings/ai` in the `(protected)` route group, using shadcn components.
+- [x] Mode switch (the app's AI or your own key), and the fallback toggle.
+  - The mode, fallback and models are saved together with one button. Key changes apply at once.
+- [x] Key list:
   - add a key (provider, key, label, base URL for custom endpoints)
   - verify and remove
   - status badges
   - only `last4` shown
-- [ ] Model picker per tier, filtered by the chosen key's provider, with capabilities shown.
-- [ ] Usage bar for platform mode: spent vs budget this month.
-- [ ] Add a link to settings in the protected layout's navigation.
+- [x] Model picker per tier, filtered by the chosen key's provider, with capabilities shown.
+  - Any of the provider's models can be picked for either tier. It starts on the one meant for that tier.
+- [x] Usage bar for platform mode: spent vs budget this month.
+  - It also shows when the fallback is on, because that uses the budget too.
+- [x] Add a link to settings in the protected layout's navigation.
+  - The layout had no navigation, so this adds one: Jobs and AI settings.
+
+Checked in a browser on 2026-12-25, with the providers' answers mocked. Not yet tried there with a real key.
 
 **Done when:** you can add a key, switch modes, pick models, and see the usage change after a debug ping. Component tests for the form pass.
 

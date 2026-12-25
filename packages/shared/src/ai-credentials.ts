@@ -5,12 +5,12 @@ export const createAiCredentialSchema = z.object({
   apiKey: z
     .string()
     .trim()
-    .min(8)
-    .max(500)
-    .regex(/^[\x21-\x7e]+$/, 'must not contain spaces or special characters'),
-  label: z.string().trim().min(1).max(100),
+    .min(8, 'This key is too short')
+    .max(500, 'This key is too long')
+    .regex(/^[\x21-\x7e]+$/, 'A key has no spaces or special characters'),
+  label: z.string().trim().min(1, 'Enter a name').max(100),
   /** Required for custom endpoints, not allowed for other providers. */
-  baseUrl: z.string().trim().max(2000).url().optional(),
+  baseUrl: z.string().trim().max(2000).url('Enter a full URL').optional(),
 });
 
 export type CreateAiCredentialInput = z.infer<typeof createAiCredentialSchema>;

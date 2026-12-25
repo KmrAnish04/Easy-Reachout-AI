@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ProviderFetch } from './adapters/provider-fetch';
+import { AiCatalogController } from './catalog/ai-catalog.controller';
 import { AiCatalogRepository } from './catalog/ai-catalog.repository';
 import { AiCatalogService } from './catalog/ai-catalog.service';
 import { AiCredentialsController } from './credentials/ai-credentials.controller';
@@ -27,6 +28,7 @@ import { AiSettingsService } from './settings/ai-settings.service';
 @Module({
   imports: [PrismaModule, AuthModule],
   controllers: [
+    AiCatalogController,
     AiCredentialsController,
     AiSettingsController,
     AiUsageController,

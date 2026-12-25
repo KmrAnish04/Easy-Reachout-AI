@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { AiProvider } from '@prisma/client';
+import { AiCatalogProvider } from '@easy-reachout-ai/shared';
 import {
   AiCatalogRepository,
   CatalogModelEntry,
@@ -64,5 +65,33 @@ export class AiCatalogService implements OnModuleInit, OnModuleDestroy {
 
   getModel(id: string): CatalogModelEntry | undefined {
     return this.models.get(id);
+  }
+
+  /** What users can choose from for their own keys, custom endpoints last. */
+  getByokCatalog(): AiCatalogProvider[] {
+    return this.getProviders()
+      .filter((provider) => provider.byokEnabled)
+      .map((provider) => ({
+        id: provider.id,
+        name: provider.name,
+        isCustom: provider.defaultBaseUrl === null,
+        models: this.getModels(provider.id)
+          .map((model) => ({
+            id: model.id,
+            displayName: model.displayName,
+            tier: model.tier,
+            status: model.status,
+            supportsVision: model.supportsVision,
+            supportsTools: model.supportsTools,
+            supportsStructuredOutput: model.supportsStructuredOutput,
+            contextWindow: model.contextWindow,
+          }))
+          .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+      }))
+      .sort(
+        (a, b) =>
+          Number(a.isCustom) - Number(b.isCustom) ||
+          a.name.localeCompare(b.name),
+      );
   }
 }

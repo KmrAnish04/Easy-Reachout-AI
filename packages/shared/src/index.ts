@@ -12,6 +12,7 @@ export type HealthResponse = {
   status: 'ok';
 };
 
+export * from './ai-catalog';
 export * from './ai-credentials';
 export * from './ai-settings';
 export * from './ai-usage';
