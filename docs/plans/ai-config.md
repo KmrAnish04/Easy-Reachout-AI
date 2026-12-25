@@ -218,18 +218,23 @@ Added 2026-12-25.
 
 ## Step 6: Settings and resolver
 
-- [ ] `GET /ai/settings` returns the mode, fallback flag and model choice per tier.
-- [ ] `PUT /ai/settings` validates:
+- [x] `GET /ai/settings` returns the mode, fallback flag and model choice per tier.
+- [x] `PUT /ai/settings` validates:
   - the credential belongs to the user and is ACTIVE
   - the model belongs to that credential's provider and isn't RETIRED
-- [ ] `AiResolver.resolve(userId, { tier, needs })` returns `{ credential, provider, model, payer }`, or one of these errors:
+  - Only choices that changed are checked, so a user whose key stopped working can still switch modes.
+  - A typed model name is only for custom endpoints.
+  - A choice whose key was removed counts as no choice.
+- [x] `AiResolver.resolve(userId, { tier, needs })` returns `{ credential, provider, model, payer }`, or one of these errors:
   - `NO_KEY`
   - `KEY_INVALID`
   - `NO_MODEL_FOR_TIER`
   - `MODEL_RETIRED` (uses `replacedById` when there is one)
   - `CAPABILITY_MISSING`
   - `PLATFORM_DISABLED`
-- [ ] Platform mode: the app picks the default model per tier from the catalog (`onPlatform`) and uses the active platform key. That key's provider is the app's provider. No active key, or an INVALID one, is an error.
+  - The fallback only covers `NO_KEY` and `KEY_INVALID`. If the app's keys can't be used either, the user gets the error about their own key.
+  - A custom endpoint's model passes the capability check, because nobody knows what it can do.
+- [x] Platform mode: the app picks the default model per tier from the catalog (`onPlatform`) and uses the active platform key. That key's provider is the app's provider. No active key, or an INVALID one, is an error (`PLATFORM_DISABLED`).
 
 **Done when:** resolver unit tests cover every combination of mode and key state, with and without fallback, including a retired model and a missing capability.
 

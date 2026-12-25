@@ -45,6 +45,13 @@ export class AiCredentialsRepository {
     });
   }
 
+  /** The key the app's own calls use. It may have become INVALID. */
+  findActiveForPlatform(): Promise<AiCredential | null> {
+    return this.prisma.aiCredential.findFirst({
+      where: { ownerType: 'PLATFORM', isActive: true },
+    });
+  }
+
   createForUser(
     userId: string,
     key: NewKey,

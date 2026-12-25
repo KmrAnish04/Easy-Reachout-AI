@@ -12,14 +12,19 @@ import { KeyVerifierService } from './credentials/key-verifier.service';
 import { ProviderHttp } from './credentials/provider-http';
 import { KeyVaultService } from './crypto/key-vault.service';
 import { AiRequestsRepository } from './requests/ai-requests.repository';
+import { AiResolver } from './resolver/ai-resolver';
+import { AiSettingsController } from './settings/ai-settings.controller';
+import { AiSettingsRepository } from './settings/ai-settings.repository';
+import { AiSettingsService } from './settings/ai-settings.service';
 
 @Module({
   imports: [PrismaModule, AuthModule],
-  controllers: [AiCredentialsController],
+  controllers: [AiCredentialsController, AiSettingsController],
   providers: [
     AiCatalogRepository,
     AiCredentialsRepository,
     AiRequestsRepository,
+    AiSettingsRepository,
     AiCatalogService,
     KeyVaultService,
     HostResolver,
@@ -27,6 +32,8 @@ import { AiRequestsRepository } from './requests/ai-requests.repository';
     KeyVerifierService,
     KeyCheckService,
     AiCredentialsService,
+    AiSettingsService,
+    AiResolver,
   ],
   exports: [AiCatalogService, KeyVaultService],
 })
