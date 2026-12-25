@@ -4,13 +4,13 @@ Your personal job hunt organizer with AI-powered assistance.
 
 ## Prerequisites
 
-- **Node.js** 20.19+, 22.12+ or 24+ ([Download](https://nodejs.org/))
+- **Node.js** 22.12+ or 24+ ([Download](https://nodejs.org/))
 - **pnpm** 8.0 or higher (Install: `npm install -g pnpm`)
 - **Docker** (Optional, for local PostgreSQL database)
 
 Verify your installations:
 ```bash
-node --version  # Should be 20.19+, 22.12+ or 24+
+node --version  # Should be 22.12+ or 24+
 pnpm --version  # Should be >= 8.0.0
 docker --version
 ```

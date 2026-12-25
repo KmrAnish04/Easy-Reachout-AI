@@ -20,6 +20,10 @@
   },
   "dependencies": {
     "@easy-reachout-ai/shared": "workspace:*",
+    "@langchain/anthropic": "^1.6.12",
+    "@langchain/core": "^1.5.7",
+    "@langchain/google-genai": "^2.3.12",
+    "@langchain/openai": "^1.9.1",
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.0",
@@ -34,6 +38,7 @@
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.0",
+    "undici": "^7.30.2",
     "zod": "^3.22.0"
   },
   "devDependencies": {

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ProviderFetch } from './adapters/provider-fetch';
 import { AiCatalogRepository } from './catalog/ai-catalog.repository';
 import { AiCatalogService } from './catalog/ai-catalog.service';
 import { AiCredentialsController } from './credentials/ai-credentials.controller';
@@ -11,6 +12,9 @@ import { KeyCheckService } from './credentials/key-check.service';
 import { KeyVerifierService } from './credentials/key-verifier.service';
 import { ProviderHttp } from './credentials/provider-http';
 import { KeyVaultService } from './crypto/key-vault.service';
+import { AiDebugController } from './debug/ai-debug.controller';
+import { AiGateway } from './gateway/ai-gateway';
+import { AiRequestsReaper } from './requests/ai-requests.reaper';
 import { AiRequestsRepository } from './requests/ai-requests.repository';
 import { AiResolver } from './resolver/ai-resolver';
 import { AiSettingsController } from './settings/ai-settings.controller';
@@ -19,7 +23,11 @@ import { AiSettingsService } from './settings/ai-settings.service';
 
 @Module({
   imports: [PrismaModule, AuthModule],
-  controllers: [AiCredentialsController, AiSettingsController],
+  controllers: [
+    AiCredentialsController,
+    AiSettingsController,
+    AiDebugController,
+  ],
   providers: [
     AiCatalogRepository,
     AiCredentialsRepository,
@@ -34,7 +42,10 @@ import { AiSettingsService } from './settings/ai-settings.service';
     AiCredentialsService,
     AiSettingsService,
     AiResolver,
+    ProviderFetch,
+    AiGateway,
+    AiRequestsReaper,
   ],
-  exports: [AiCatalogService, KeyVaultService],
+  exports: [AiCatalogService, KeyVaultService, AiGateway],
 })
 export class AiModule {}

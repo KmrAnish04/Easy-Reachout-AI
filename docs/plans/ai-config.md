@@ -242,24 +242,30 @@ Added 2026-12-25.
 
 ## Step 7: Gateway and LangChain adapters
 
-- [ ] Install current `@langchain/core`, `@langchain/openai`, `@langchain/anthropic` and `@langchain/google-genai`.
-- [ ] `apps/api/src/ai/adapters/` has one file per adapter. Each takes a decrypted key, model and base URL, and returns a configured chat model.
+- [x] Install current `@langchain/core`, `@langchain/openai`, `@langchain/anthropic` and `@langchain/google-genai`.
+  - `@langchain/openai` needs Node 22, so the repo now requires Node 22.12+.
+- [x] `apps/api/src/ai/adapters/` has one file per adapter. Each takes a decrypted key, model and base URL, and returns a configured chat model.
   - Custom base URLs need the same guard at call time as in step 4 (`credentials/safe-url.ts`): public addresses only, checked at connect, and no redirects.
   - `ChatOpenAI` also serves custom endpoints through `configuration.baseURL`.
   - `ChatAnthropic`
   - `ChatGoogleGenerativeAI`
   - LangChain's own retries are off. The gateway owns retries.
-- [ ] `AiGateway.invoke({ userId, purpose, tier, needs, messages, schema? })`:
+  - Google's SDK can't use the guard. Its URL only ever comes from the catalog.
+- [x] `AiGateway.invoke({ userId, purpose, tier, needs, messages, schema? })`:
   1. Resolve the credential and model.
-  2. Check limits (step 8).
+  2. Check limits (added in step 8).
   3. Insert an `ai_requests` row with status PENDING.
   4. Call the model, using `withStructuredOutput(schema)` when a schema is given, with a 60-second timeout.
   5. In `finally`, record status, tokens (from `usage_metadata`), cost (from the price in effect), latency, `errorType` and `httpStatus`.
   6. Retry up to 2 times on rate-limit or timeout errors, with backoff. Each attempt gets its own row.
-- [ ] Cost math in one pure function, using integer math and rounding up.
-  - `ai_model_prices` holds one rate per model, but GPT-6 (over 272K input tokens) and Claude Haiku 5.5 (over 100K) charge more for long prompts. Cap input size or add price tiers, or those calls are under-counted.
-- [ ] Dev-only `POST /ai/debug/ping` sends "Reply with: ok" through the gateway.
-- [ ] A reaper marks PENDING rows older than 10 minutes as FAILED with `UNKNOWN`. It runs on a timer for now.
+  - Output is capped at 16,000 tokens for catalog models, or `maxOutputTokens` per call. OpenRouter wants credit for the whole limit up front.
+  - A rejected key (401) is only logged. Its status changes when the user verifies it.
+- [x] Cost math in one pure function, using integer math and rounding up.
+  - `ai_model_prices` holds one rate per model, but GPT-6 (over 272K input tokens) and Claude Haiku 5.5 (over 100K) charge more for long prompts. Decided: use the stored rate for now, so those calls are under-counted. Prices will be revised in the catalog later.
+- [x] Dev-only `POST /ai/debug/ping` sends "Reply with: ok" through the gateway.
+- [x] A reaper marks PENDING rows older than 10 minutes as FAILED with `UNKNOWN`. It runs on a timer for now.
+
+Checked live on 2026-12-25: the app's OpenRouter key (FAST and SMART), and a user's own Gemini key (FAST).
 
 **Done when:**
 - A ping in each mode returns "ok" and writes one SUCCEEDED row with tokens and cost.
@@ -272,6 +278,7 @@ Added 2026-12-25.
 
 - [ ] Before a platform-paid call, block if this month's `platformSpentMicroUsd` has reached the plan budget (`LIMIT_REACHED`, HTTP 402).
 - [ ] After a platform-paid call, atomically increment `ai_usage_periods` with the actual cost.
+  - Some failed attempts have no token counts, so no cost: timeouts, and structured output that is cut off or isn't JSON. Decide whether to charge an estimate.
   - Overshoot is limited to the calls already running. Accepted for now; credit reservations come with paid plans.
 - [ ] Global daily cap from env `PLATFORM_AI_DAILY_CAP_USD`, checked against today's platform spend (cached for 60 seconds).
 - [ ] Env `PLATFORM_AI_ENABLED=false` blocks all platform-paid calls.
