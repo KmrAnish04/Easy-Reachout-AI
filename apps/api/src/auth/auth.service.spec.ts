@@ -220,7 +220,9 @@ describe('AuthService', () => {
 
       service.generateAccessToken(userId, email, 'session-1');
 
-      expect(mockConfigService.get).toHaveBeenCalledWith('JWT_SECRET');
+      expect(mockConfigService.get).toHaveBeenCalledWith('JWT_SECRET', {
+        infer: true,
+      });
     });
   });
 
@@ -250,7 +252,9 @@ describe('AuthService', () => {
 
       service.generateRefreshToken(userId, email, 'session-1');
 
-      expect(mockConfigService.get).toHaveBeenCalledWith('JWT_REFRESH_SECRET');
+      expect(mockConfigService.get).toHaveBeenCalledWith('JWT_REFRESH_SECRET', {
+        infer: true,
+      });
     });
   });
 

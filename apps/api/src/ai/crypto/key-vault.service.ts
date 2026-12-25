@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
+import { Environment } from '../../config/env.validation';
 import { parseKeyRing } from './key-ring';
 
 const ALGORITHM = 'aes-256-gcm';
@@ -21,10 +22,10 @@ export class KeyVaultService {
   private readonly keys: Map<number, Buffer>;
   private readonly activeVersion: number;
 
-  constructor(config: ConfigService) {
-    this.keys = parseKeyRing(config.getOrThrow<string>('AI_KEY_ENC_KEYS'));
+  constructor(config: ConfigService<Environment, true>) {
+    this.keys = parseKeyRing(config.get('AI_KEY_ENC_KEYS', { infer: true }));
     this.activeVersion = Number(
-      config.getOrThrow<string>('AI_KEY_ENC_ACTIVE_VERSION'),
+      config.get('AI_KEY_ENC_ACTIVE_VERSION', { infer: true }),
     );
     this.masterKey(this.activeVersion);
   }

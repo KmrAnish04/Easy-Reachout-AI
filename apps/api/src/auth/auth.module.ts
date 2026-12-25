@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
-import { ConfigModule } from '@nestjs/config';
 import { PasswordService } from './password.service';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
@@ -13,7 +12,6 @@ import { SessionsRepository } from './sessions.repository';
 
 @Module({
   imports: [
-    ConfigModule,
     PassportModule,
     JwtModule.register({}), // Configuration is provided per-operation in AuthService
     PrismaModule,

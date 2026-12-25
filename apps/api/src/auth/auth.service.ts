@@ -6,6 +6,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UserResponse } from '@easy-reachout-ai/shared';
+import { Environment } from '../config/env.validation';
 import { EmailTakenError, UsersRepository } from '../users/users.repository';
 import { PasswordService } from './password.service';
 import { SessionsRepository } from './sessions.repository';
@@ -32,7 +33,7 @@ export interface JwtPayload {
 export class AuthService {
   constructor(
     private readonly jwtService: JwtService,
-    private readonly configService: ConfigService,
+    private readonly config: ConfigService<Environment, true>,
     private readonly users: UsersRepository,
     private readonly sessions: SessionsRepository,
     private readonly passwordService: PasswordService,
@@ -89,7 +90,7 @@ export class AuthService {
     };
 
     return this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('JWT_SECRET'),
+      secret: this.config.get('JWT_SECRET', { infer: true }),
       expiresIn: '15m', // 15 minutes
     });
   }
@@ -113,7 +114,7 @@ export class AuthService {
     };
 
     return this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+      secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
       expiresIn: '7d', // 7 days
     });
   }
@@ -127,7 +128,7 @@ export class AuthService {
   async validateRefreshToken(token: string): Promise<JwtPayload> {
     try {
       const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+        secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
       });
       return payload;
     } catch (error) {

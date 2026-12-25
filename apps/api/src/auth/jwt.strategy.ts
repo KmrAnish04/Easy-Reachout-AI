@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
+import { Environment } from '../config/env.validation';
 import { SessionsRepository } from './sessions.repository';
 import { JwtPayload } from './auth.service';
 
@@ -22,14 +23,9 @@ export interface ValidatedUser {
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
-    configService: ConfigService,
+    config: ConfigService<Environment, true>,
     private readonly sessions: SessionsRepository,
   ) {
-    const jwtSecret = configService.get<string>('JWT_SECRET');
-    if (!jwtSecret) {
-      throw new Error('JWT_SECRET is not defined in environment variables');
-    }
-
     super({
       // Extract JWT from httpOnly cookie
       jwtFromRequest: (req: Request) => {
@@ -38,7 +34,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         return token || null;
       },
       ignoreExpiration: false, // Reject expired tokens
-      secretOrKey: jwtSecret,
+      secretOrKey: config.get('JWT_SECRET', { infer: true }),
     });
   }
 

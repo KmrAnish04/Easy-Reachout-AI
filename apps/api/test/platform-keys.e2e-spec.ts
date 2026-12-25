@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { Environment } from '../src/config/env.validation';
 import { AiCatalogRepository } from '../src/ai/catalog/ai-catalog.repository';
 import { AiCredentialsRepository } from '../src/ai/credentials/ai-credentials.repository';
 import { KeyCheckService } from '../src/ai/credentials/key-check.service';
@@ -26,7 +27,7 @@ describe('platform keys (e2e)', () => {
     },
   };
   const hosts = { resolve: async () => [{ address: '8.8.8.8', family: 4 }] };
-  const vault = new KeyVaultService(new ConfigService());
+  const vault = new KeyVaultService(new ConfigService<Environment, true>());
   const credentials = new AiCredentialsRepository(prisma);
   const service = new PlatformKeysService(
     credentials,

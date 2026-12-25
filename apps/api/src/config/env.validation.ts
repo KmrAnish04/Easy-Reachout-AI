@@ -12,11 +12,18 @@ function isOrigin(value: string): boolean {
   }
 }
 
+const wholeNumber = z
+  .string()
+  .regex(/^\d+$/, 'must be a whole number')
+  .transform(Number);
+
 const envObject = z.object({
   NODE_ENV: z
     .enum(['development', 'production', 'test'])
     .default('development'),
-  PORT: z.string().default('3001'),
+  PORT: wholeNumber
+    .refine((port) => port >= 1 && port <= 65535, 'must be 1 to 65535')
+    .default('3001'),
   FRONTEND_URL: z
     .string()
     .refine(
@@ -24,10 +31,7 @@ const envObject = z.object({
       'must look like https://app.example.com, with no path or trailing slash',
     )
     .optional(),
-  TRUST_PROXY_HOPS: z
-    .string()
-    .regex(/^\d+$/, 'must be a whole number')
-    .default('0'),
+  TRUST_PROXY_HOPS: wholeNumber.default('0'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_REFRESH_SECRET: z

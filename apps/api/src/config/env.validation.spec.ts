@@ -21,7 +21,11 @@ describe('validateEnv', () => {
 
     const result = validateEnv(validConfig);
 
-    expect(result).toEqual(validConfig);
+    expect(result).toEqual({
+      ...validConfig,
+      PORT: 3001,
+      TRUST_PROXY_HOPS: 1,
+    });
   });
 
   it('should default NODE_ENV to development when not provided', () => {
@@ -49,7 +53,7 @@ describe('validateEnv', () => {
 
     const result = validateEnv(config);
 
-    expect(result.PORT).toBe('3001');
+    expect(result.PORT).toBe(3001);
   });
 
   it('should fail when DATABASE_URL is missing', () => {
@@ -207,7 +211,7 @@ describe('validateEnv', () => {
     );
   });
 
-  describe('FRONTEND_URL, proxies and JWT secrets', () => {
+  describe('PORT, FRONTEND_URL, proxies and JWT secrets', () => {
     const base = {
       ...aiKeys,
       DATABASE_URL:
@@ -232,8 +236,15 @@ describe('validateEnv', () => {
       },
     );
 
+    it.each(['abc', '', '0', '65536', '30.5', '-1'])(
+      'should reject %j as a port',
+      (PORT) => {
+        expect(() => validateEnv({ ...base, PORT })).toThrow('PORT: must be');
+      },
+    );
+
     it('should trust no proxy by default and reject other values', () => {
-      expect(validateEnv(base).TRUST_PROXY_HOPS).toBe('0');
+      expect(validateEnv(base).TRUST_PROXY_HOPS).toBe(0);
       expect(() => validateEnv({ ...base, TRUST_PROXY_HOPS: 'yes' })).toThrow(
         'TRUST_PROXY_HOPS: must be a whole number',
       );

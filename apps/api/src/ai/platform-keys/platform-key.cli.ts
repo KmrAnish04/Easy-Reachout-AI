@@ -6,10 +6,9 @@
  *   pnpm --filter api ai:platform-key revoke <id>
  */
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { parseArgs } from 'util';
-import { validateEnv } from '../../config/env.validation';
+import { AppConfigModule } from '../../config/config.module';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { AiCatalogRepository } from '../catalog/ai-catalog.repository';
 import { AiCredentialsRepository } from '../credentials/ai-credentials.repository';
@@ -30,14 +29,7 @@ const USAGE = `Usage:
   ai:platform-key revoke <id>`;
 
 @Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      validate: validateEnv,
-      envFilePath: '.env',
-    }),
-    PrismaModule,
-  ],
+  imports: [AppConfigModule, PrismaModule],
   providers: [
     AiCatalogRepository,
     AiCredentialsRepository,

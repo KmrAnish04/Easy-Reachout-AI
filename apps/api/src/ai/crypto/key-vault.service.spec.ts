@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { Environment } from '../../config/env.validation';
 import { KeyVaultService } from './key-vault.service';
 
 const KEY_1 = Buffer.alloc(32, 1).toString('base64');
@@ -7,7 +8,7 @@ const API_KEY = 'test-api-key-1234';
 
 function createVault(keys: string, activeVersion: string) {
   return new KeyVaultService(
-    new ConfigService({
+    new ConfigService<Environment, true>({
       AI_KEY_ENC_KEYS: keys,
       AI_KEY_ENC_ACTIVE_VERSION: activeVersion,
     }),

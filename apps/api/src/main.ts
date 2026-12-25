@@ -11,10 +11,7 @@ async function bootstrap() {
 
   // Rate limits count by IP address. Behind a proxy that would be the proxy's
   // own address for everyone, unless it's told how many proxies to look past.
-  app.set(
-    'trust proxy',
-    Number(config.get('TRUST_PROXY_HOPS', { infer: true })),
-  );
+  app.set('trust proxy', config.get('TRUST_PROXY_HOPS', { infer: true }));
 
   // Enable cookie parsing for JWT extraction
   app.use(cookieParser());

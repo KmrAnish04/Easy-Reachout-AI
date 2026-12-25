@@ -30,7 +30,7 @@ pnpm install
 Copy the example environment files:
 ```bash
 # Backend environment (Prisma needs this in apps/api directory)
-cp .env.example apps/api/.env
+cp apps/api/.env.example apps/api/.env
 
 # Frontend environment (optional - uses localhost:3001 by default)
 cp apps/web/.env.local.example apps/web/.env.local
@@ -49,14 +49,16 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/easyreachout?schema=
 DATABASE_URL="postgresql://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
 ```
 
-Generate a secure JWT secret:
+Generate three different secrets by running this three times:
 ```bash
 openssl rand -base64 32
 ```
 
-Copy the output and add it to your `.env`:
+Add them to `apps/api/.env` (keep the `1:` in front of the last one):
 ```env
-JWT_SECRET=<your-generated-secret>
+JWT_SECRET=<first-secret>
+JWT_REFRESH_SECRET=<second-secret>
+AI_KEY_ENC_KEYS=1:<third-secret>
 ```
 
 ### 3. Start Database
@@ -135,6 +137,7 @@ EasyReachOut-AI/
 │   ├── api/              # NestJS backend
 │   │   ├── src/
 │   │   ├── prisma/       # Database schema
+│   │   ├── .env.example  # Backend environment template
 │   │   └── package.json
 │   └── web/              # Next.js frontend
 │       ├── src/
@@ -145,7 +148,6 @@ EasyReachOut-AI/
 │   └── shared/           # Shared TypeScript code
 │       ├── src/
 │       └── package.json
-├── .env.example          # Backend environment template
 ├── docker-compose.yml    # PostgreSQL database
 └── pnpm-workspace.yaml   # Monorepo configuration
 ```
@@ -171,24 +173,20 @@ If you see CORS errors in the browser console:
 **Error: "P1001: Can't reach database server"**
 - Verify PostgreSQL is running: `docker ps` (should show `easyreachout_postgres`)
 - Start the database: `pnpm db:up`
-- Check DATABASE_URL in `.env` matches your setup
-
-**Error: "Environment variable not found: DATABASE_URL"**
-- Ensure `.env` file exists in the workspace root
-- Copy from template: `cp .env.example .env`
-- Add your database connection string
+- Check DATABASE_URL in `apps/api/.env` matches your setup
 
 ### Missing Environment Variables
 
 **Error: "Environment variable not found: DATABASE_URL"**
 - Ensure `.env` file exists in `apps/api/` directory (not workspace root)
-- Copy from template: `cp .env.example apps/api/.env`
-- Prisma looks for .env in the same directory as prisma/schema.prisma
+- Copy from template: `cp apps/api/.env.example apps/api/.env`
+- Add your database connection string
 
 **Error: "Environment validation failed"**
-- Check `apps/api/.env` has all required variables: `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV`, `PORT`
-- Verify JWT_SECRET is at least 32 characters long
-- Generate a new secret: `openssl rand -base64 32`
+- The lines below the error name each variable that is missing or wrong
+- Always required in `apps/api/.env`: `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `AI_KEY_ENC_KEYS`, `AI_KEY_ENC_ACTIVE_VERSION`
+- `FRONTEND_URL` is also required in production
+- `apps/api/.env.example` explains every variable
 
 ### Port Already in Use
 
