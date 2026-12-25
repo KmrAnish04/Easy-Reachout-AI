@@ -1,6 +1,9 @@
 # Kiro IDE / CLI workspace files
 .kiro/
 
+# Claude
+.claude/
+
 # Dependencies
 node_modules/
 .pnp
