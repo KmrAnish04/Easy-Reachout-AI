@@ -4,6 +4,7 @@ import { AiModelChoice } from '@easy-reachout-ai/shared';
 import { CatalogModelEntry } from '../catalog/ai-catalog.repository';
 import { AiCatalogService } from '../catalog/ai-catalog.service';
 import { AiCredentialsRepository } from '../credentials/ai-credentials.repository';
+import { AiLimitsService } from '../limits/ai-limits.service';
 import { AiSettingsRepository } from '../settings/ai-settings.repository';
 
 /** What a call needs from its model. */
@@ -53,6 +54,7 @@ export class AiResolver {
     private readonly settings: AiSettingsRepository,
     private readonly credentials: AiCredentialsRepository,
     private readonly catalog: AiCatalogService,
+    private readonly limits: AiLimitsService,
   ) {}
 
   /** Throws an `AiResolveError` if there is nothing to run the call on. */
@@ -81,6 +83,9 @@ export class AiResolver {
     tier: AiModelTier,
     needs: AiCapability[],
   ): Promise<ResolvedAi> {
+    if (!(await this.limits.isPlatformAvailable())) {
+      throw new AiResolveError('PLATFORM_DISABLED');
+    }
     const credential = await this.credentials.findActiveForPlatform();
     const provider =
       credential?.status === 'ACTIVE'

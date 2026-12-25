@@ -276,13 +276,15 @@ Checked live on 2026-12-25: the app's OpenRouter key (FAST and SMART), and a use
 
 ## Step 8: Limits
 
-- [ ] Before a platform-paid call, block if this month's `platformSpentMicroUsd` has reached the plan budget (`LIMIT_REACHED`, HTTP 402).
-- [ ] After a platform-paid call, atomically increment `ai_usage_periods` with the actual cost.
-  - Some failed attempts have no token counts, so no cost: timeouts, and structured output that is cut off or isn't JSON. Decide whether to charge an estimate.
+- [x] Before a platform-paid call, block if this month's `platformSpentMicroUsd` has reached the plan budget (`LIMIT_REACHED`, HTTP 402).
+- [x] After a platform-paid call, atomically increment `ai_usage_periods` with the actual cost.
+  - Some failed attempts have no token counts, so no cost: timeouts, and structured output that is cut off or isn't JSON. Decided 2026-12-25: these are not charged, so neither the budget nor the daily cap sees them. They can be counted in `ai_requests` (FAILED, `TIMEOUT` or `BAD_OUTPUT`, no cost).
+  - Months and days are in UTC. A call counts towards the month it started in.
   - Overshoot is limited to the calls already running. Accepted for now; credit reservations come with paid plans.
-- [ ] Global daily cap from env `PLATFORM_AI_DAILY_CAP_USD`, checked against today's platform spend (cached for 60 seconds).
-- [ ] Env `PLATFORM_AI_ENABLED=false` blocks all platform-paid calls.
-- [ ] `GET /ai/usage` returns this month's spend, budget and request count.
+- [x] Global daily cap from env `PLATFORM_AI_DAILY_CAP_USD` (default 5), checked against today's platform spend (cached for 60 seconds).
+- [x] Env `PLATFORM_AI_ENABLED=false` blocks all platform-paid calls.
+  - The cap and this switch give `PLATFORM_DISABLED` (HTTP 503), not `LIMIT_REACHED`: the user did nothing wrong. The resolver checks them, so the fallback rule in step 6 holds. A user who fell back to the app's keys and is over budget gets `LIMIT_REACHED`.
+- [x] `GET /ai/usage` returns this month's spend, budget and request count.
 - [ ] Set a spend limit and alerts in each provider's console for your platform keys.
 
 **Done when:** e2e tests show that a user over budget gets 402, BYOK users aren't affected, and the kill switch works.

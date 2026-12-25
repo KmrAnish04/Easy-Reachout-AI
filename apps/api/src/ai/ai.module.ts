@@ -14,6 +14,9 @@ import { ProviderHttp } from './credentials/provider-http';
 import { KeyVaultService } from './crypto/key-vault.service';
 import { AiDebugController } from './debug/ai-debug.controller';
 import { AiGateway } from './gateway/ai-gateway';
+import { AiLimitsService } from './limits/ai-limits.service';
+import { AiUsageController } from './limits/ai-usage.controller';
+import { AiUsageRepository } from './limits/ai-usage.repository';
 import { AiRequestsReaper } from './requests/ai-requests.reaper';
 import { AiRequestsRepository } from './requests/ai-requests.repository';
 import { AiResolver } from './resolver/ai-resolver';
@@ -26,6 +29,7 @@ import { AiSettingsService } from './settings/ai-settings.service';
   controllers: [
     AiCredentialsController,
     AiSettingsController,
+    AiUsageController,
     AiDebugController,
   ],
   providers: [
@@ -33,6 +37,7 @@ import { AiSettingsService } from './settings/ai-settings.service';
     AiCredentialsRepository,
     AiRequestsRepository,
     AiSettingsRepository,
+    AiUsageRepository,
     AiCatalogService,
     KeyVaultService,
     HostResolver,
@@ -41,6 +46,7 @@ import { AiSettingsService } from './settings/ai-settings.service';
     KeyCheckService,
     AiCredentialsService,
     AiSettingsService,
+    AiLimitsService,
     AiResolver,
     ProviderFetch,
     AiGateway,

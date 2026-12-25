@@ -1,6 +1,7 @@
 import { AiSettings } from '@easy-reachout-ai/shared';
 import { AiCatalogService } from '../catalog/ai-catalog.service';
 import { AiCredentialsRepository } from '../credentials/ai-credentials.repository';
+import { AiLimitsService } from '../limits/ai-limits.service';
 import { AiSettingsRepository } from '../settings/ai-settings.repository';
 import { AiResolver, ResolveOptions } from './ai-resolver';
 
@@ -24,6 +25,7 @@ describe('AiResolver', () => {
   let settings: AiSettings;
   let ownKey: KeyState;
   let platformKey: KeyState;
+  let platformAvailable: boolean;
   let providers: any[];
   let models: any[];
 
@@ -44,6 +46,9 @@ describe('AiResolver', () => {
       getModels: (id: string) => models.filter((m) => m.providerId === id),
       getModel: (id: string) => models.find((m) => m.id === id),
     } as unknown as AiCatalogService,
+    {
+      isPlatformAvailable: async () => platformAvailable,
+    } as unknown as AiLimitsService,
   );
 
   /** A short summary of the result: who pays and which model, or the error. */
@@ -69,6 +74,7 @@ describe('AiResolver', () => {
     };
     ownKey = 'ACTIVE';
     platformKey = 'ACTIVE';
+    platformAvailable = true;
     providers = [
       { id: 'byok', byokEnabled: true, platformEnabled: false },
       { id: 'platform', byokEnabled: true, platformEnabled: true },
@@ -79,6 +85,18 @@ describe('AiResolver', () => {
       model('default', 'platform', { onPlatform: true }),
       model('smart', 'platform', { onPlatform: true, tier: 'SMART' }),
     ];
+  });
+
+  it("only blocks the app's keys when those are switched off", async () => {
+    platformAvailable = false;
+    expect(await resolve()).toBe(OWN);
+
+    settings.allowPlatformFallback = true;
+    ownKey = 'INVALID';
+    expect(await resolve()).toBe('KEY_INVALID');
+
+    settings.mode = 'PLATFORM';
+    expect(await resolve()).toBe('PLATFORM_DISABLED');
   });
 
   describe('every mode, key state and fallback setting', () => {

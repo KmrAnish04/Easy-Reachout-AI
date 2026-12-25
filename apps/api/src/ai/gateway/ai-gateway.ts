@@ -9,7 +9,13 @@ import { adapters } from '../adapters';
 import { ProviderFetch } from '../adapters/provider-fetch';
 import { KeyVaultService } from '../crypto/key-vault.service';
 import { scrub } from '../crypto/scrub';
-import { AiRequestsRepository } from '../requests/ai-requests.repository';
+import { AiLimitsService } from '../limits/ai-limits.service';
+import { periodOf } from '../limits/period';
+import {
+  AiRequestsRepository,
+  RequestResult,
+  UsageCharge,
+} from '../requests/ai-requests.repository';
 import {
   AiResolveError,
   AiResolver,
@@ -54,6 +60,7 @@ export class AiGateway {
 
   constructor(
     private readonly resolver: AiResolver,
+    private readonly limits: AiLimitsService,
     private readonly vault: KeyVaultService,
     private readonly requests: AiRequestsRepository,
     private readonly http: ProviderFetch,
@@ -78,6 +85,12 @@ export class AiGateway {
       tier,
       needs: schema ? [...needs, 'structuredOutput'] : needs,
     });
+    if (
+      target.payer === 'PLATFORM' &&
+      !(await this.limits.hasBudgetLeft(userId))
+    ) {
+      throw new AiCallError('LIMIT_REACHED');
+    }
     const apiKey = this.decryptKey(target.credential);
     const run = this.prepare(target, apiKey, call, schema);
 
@@ -173,28 +186,36 @@ export class AiGateway {
     } finally {
       const price = model.entry?.price;
       const finishedAt = new Date();
-      await this.record(requestId, {
+      const cost = usage && price ? computeCostMicroUsd(usage, price) : null;
+      const result: RequestResult = {
         status: failure ? 'FAILED' : 'SUCCEEDED',
         errorType: failure?.errorType ?? null,
         httpStatus: failure ? failure.httpStatus : 200,
         inputTokens: usage?.inputTokens ?? null,
         outputTokens: usage?.outputTokens ?? null,
         cachedInputTokens: usage?.cachedInputTokens ?? null,
-        costMicroUsd: usage && price ? computeCostMicroUsd(usage, price) : null,
+        costMicroUsd: cost,
         priceId: usage && price ? price.id : null,
         latencyMs: finishedAt.getTime() - startedAt.getTime(),
         finishedAt,
-      });
+      };
+      // Without token counts, such as after a timeout, nothing is charged.
+      const charge =
+        payer === 'PLATFORM' && cost !== null
+          ? { userId, period: periodOf(startedAt), costMicroUsd: cost }
+          : undefined;
+      await this.record(requestId, result, charge);
     }
   }
 
   /** A failed write must not lose an answer that's already paid for. */
   private async record(
     requestId: string,
-    data: Parameters<AiRequestsRepository['finish']>[1],
+    result: RequestResult,
+    charge?: UsageCharge,
   ): Promise<void> {
     try {
-      await this.requests.finish(requestId, data);
+      await this.requests.finish(requestId, result, charge);
     } catch (error) {
       this.logger.error(`Could not record request ${requestId}`, error);
     }

@@ -13,6 +13,8 @@ describe('validateEnv', () => {
       PORT: '3001',
       FRONTEND_URL: 'http://localhost:3000',
       TRUST_PROXY_HOPS: '1',
+      PLATFORM_AI_ENABLED: 'false',
+      PLATFORM_AI_DAILY_CAP_USD: '2.50',
       DATABASE_URL:
         'postgresql://postgres:postgres@localhost:5432/easyreachout',
       JWT_SECRET: 'a-very-secure-secret-key-with-at-least-32-characters',
@@ -25,6 +27,8 @@ describe('validateEnv', () => {
       ...validConfig,
       PORT: 3001,
       TRUST_PROXY_HOPS: 1,
+      PLATFORM_AI_ENABLED: false,
+      PLATFORM_AI_DAILY_CAP_USD: 2.5,
     });
   });
 
@@ -248,6 +252,23 @@ describe('validateEnv', () => {
       expect(() => validateEnv({ ...base, TRUST_PROXY_HOPS: 'yes' })).toThrow(
         'TRUST_PROXY_HOPS: must be a whole number',
       );
+    });
+
+    it('should default the AI limits and reject unclear values', () => {
+      expect(validateEnv(base)).toMatchObject({
+        PLATFORM_AI_ENABLED: true,
+        PLATFORM_AI_DAILY_CAP_USD: 5,
+      });
+      for (const PLATFORM_AI_ENABLED of ['no', 'FALSE', '0', '']) {
+        expect(() => validateEnv({ ...base, PLATFORM_AI_ENABLED })).toThrow(
+          'PLATFORM_AI_ENABLED',
+        );
+      }
+      for (const PLATFORM_AI_DAILY_CAP_USD of ['', '$5', '-1', '1e3']) {
+        expect(() =>
+          validateEnv({ ...base, PLATFORM_AI_DAILY_CAP_USD }),
+        ).toThrow('PLATFORM_AI_DAILY_CAP_USD: must be an amount');
+      }
     });
 
     it('should reject identical JWT secrets without printing them', () => {

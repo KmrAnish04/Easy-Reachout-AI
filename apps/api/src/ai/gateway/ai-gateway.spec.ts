@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ProviderFetch } from '../adapters/provider-fetch';
 import { UnsafeUrlError } from '../credentials/safe-url';
 import { KeyVaultService } from '../crypto/key-vault.service';
+import { AiLimitsService } from '../limits/ai-limits.service';
 import { AiRequestsRepository } from '../requests/ai-requests.repository';
 import { AiResolver } from '../resolver/ai-resolver';
 import { AiGateway } from './ai-gateway';
@@ -69,6 +70,7 @@ const ADAPTERS = Object.keys(answers) as AiAdapter[];
 describe('AiGateway', () => {
   let adapter: AiAdapter;
   let entry: object | null;
+  let payer: 'USER' | 'PLATFORM';
   let rows: any[];
   let logs: string;
 
@@ -84,19 +86,21 @@ describe('AiGateway', () => {
     },
     provider: { id: 'p', adapter, defaultBaseUrl: 'https://p.example/v1' },
     model: { name: 'model-name', entry },
-    payer: 'USER',
+    payer,
   }));
+  const hasBudgetLeft = jest.fn(async () => true);
   const requests = {
     start: jest.fn(async (data: object) => {
       rows.push({ ...data, status: 'PENDING' });
       return String(rows.length - 1);
     }),
-    finish: jest.fn(async (id: string, data: object) => {
+    finish: jest.fn(async (id: string, data: object, _charge?: object) => {
       Object.assign(rows[Number(id)], data);
     }),
   };
   const gateway = new AiGateway(
     { resolve } as unknown as AiResolver,
+    { hasBudgetLeft } as unknown as AiLimitsService,
     { decrypt: () => API_KEY } as unknown as KeyVaultService,
     requests as unknown as AiRequestsRepository,
     { fetch: provider } as unknown as ProviderFetch,
@@ -119,6 +123,7 @@ describe('AiGateway', () => {
     jest.clearAllMocks();
     provider.mockReset();
     adapter = 'OPENAI';
+    payer = 'USER';
     rows = [];
     logs = '';
     entry = {
@@ -326,6 +331,49 @@ describe('AiGateway', () => {
     requests.finish.mockRejectedValueOnce(new Error('database down'));
     expect(await gateway.invoke(call)).toBe('ok');
     expect(logs).toContain('Could not record request 0');
+  });
+
+  describe("on the app's key", () => {
+    beforeEach(() => {
+      payer = 'PLATFORM';
+    });
+    const charges = () => requests.finish.mock.calls.map((args) => args[2]);
+    const charge = {
+      userId: 'user',
+      period: new Date().toISOString().slice(0, 7),
+      costMicroUsd: 1140,
+    };
+
+    it('charges the user, also for an unusable answer', async () => {
+      provider.mockImplementation(async () => json(answers.OPENAI('{"x":1}')));
+      await gateway.invoke(call);
+      expect(await errorOf(gateway.invoke({ ...call, schema }))).toBe(
+        'BAD_OUTPUT',
+      );
+      expect(charges()).toEqual([charge, charge]);
+    });
+
+    it('charges only the attempt that has token counts', async () => {
+      provider
+        .mockImplementationOnce(async () => json({}, 429))
+        .mockImplementation(async () => json(answers.OPENAI('ok')));
+      await gateway.invoke(call);
+      expect(charges()).toEqual([undefined, charge]);
+    });
+
+    it('calls no provider for a user without budget', async () => {
+      hasBudgetLeft.mockResolvedValueOnce(false);
+      expect(await errorOf(gateway.invoke(call))).toBe('LIMIT_REACHED');
+      expect(provider).not.toHaveBeenCalled();
+      expect(rows).toEqual([]);
+    });
+  });
+
+  it("neither checks nor charges a budget on the user's own key", async () => {
+    provider.mockImplementation(async () => json(answers.OPENAI('ok')));
+    await gateway.invoke(call);
+    expect(hasBudgetLeft).not.toHaveBeenCalled();
+    expect(requests.finish.mock.calls[0][2]).toBeUndefined();
   });
 
   it('calls no provider when nothing can be resolved', async () => {

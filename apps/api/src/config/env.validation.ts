@@ -41,6 +41,15 @@ const envObject = z.object({
   AI_KEY_ENC_ACTIVE_VERSION: z
     .string()
     .regex(/^[1-9]\d*$/, 'must be a positive whole number'),
+  PLATFORM_AI_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  PLATFORM_AI_DAILY_CAP_USD: z
+    .string()
+    .regex(/^\d+(\.\d+)?$/, 'must be an amount in USD, such as 5 or 2.50')
+    .default('5')
+    .transform(Number),
 });
 
 const checkedEnv = envObject.superRefine((env, ctx) => {

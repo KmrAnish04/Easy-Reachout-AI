@@ -9,7 +9,7 @@ const MESSAGES: Record<AiErrorType, string> = {
   BAD_REQUEST: 'The AI provider did not accept the request',
   BAD_OUTPUT: 'The AI gave an answer that could not be used',
   PROVIDER_ERROR: 'The AI provider had a problem',
-  LIMIT_REACHED: 'You have reached your AI limit',
+  LIMIT_REACHED: "You have used up this month's AI budget",
   UNKNOWN: 'The AI call failed',
 };
 

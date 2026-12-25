@@ -23,6 +23,8 @@ function statusOf(error: AiResolveError | AiCallError): number {
     return error.code === 'PLATFORM_DISABLED' ? 503 : 409;
   }
   switch (error.errorType) {
+    case 'LIMIT_REACHED':
+      return 402;
     case 'RATE_LIMIT':
       return 503;
     case 'TIMEOUT':
