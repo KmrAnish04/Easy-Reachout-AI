@@ -25,11 +25,11 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - **Done when:** the migration runs on a fresh database, and deleting a job also deletes its rows in the other three tables.
 
 ## Step 3: API (`apps/api/src/jobs/`)
-- [ ] Add, view, edit and delete a job, with its ways to apply and people.
-- [ ] List jobs with search, filters (including way to apply), sorting and pages.
-- [ ] Change only the status, so the list can do it in one click. Every change is added to the history.
-- [ ] Accept only links that start with `http://` or `https://`.
-- [ ] Take "today" from the browser, because the server may still be on yesterday's date in India.
+- [x] Add, view, edit and delete a job, with its ways to apply and people.
+- [x] List jobs with search, filters (including way to apply), sorting and pages.
+- [x] Change only the status, so the list can do it in one click. Every change is added to the history.
+- [x] Accept only links that start with `http://` or `https://`.
+- [x] Take "today" from the browser, because the server may still be on yesterday's date in India.
 - **Done when:** e2e tests pass, including a 404 for another user's job and one history row per status change.
 
 ## Step 4: App layout (shadcn/ui only)

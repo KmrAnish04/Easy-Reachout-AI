@@ -342,8 +342,8 @@ enum JobPersonRole {
 model Job {
   id            String       @id @default(cuid())
   userId        String       @map("user_id")
-  title         String
-  company       String?
+  title         String       @db.Citext // so sorting ignores capitals
+  company       String?      @db.Citext
   location      String?
   workMode      JobWorkMode? @map("work_mode")
   jobType       JobType?     @map("job_type")

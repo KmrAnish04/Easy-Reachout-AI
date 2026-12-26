@@ -17,3 +17,4 @@ export * from './ai-credentials';
 export * from './ai-settings';
 export * from './ai-usage';
 export * from './auth';
+export * from './jobs';

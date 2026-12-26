@@ -6,6 +6,7 @@ import { throttling } from './common/throttling';
 import { AppConfigModule } from './config/config.module';
 import { AuthModule } from './auth/auth.module';
 import { AiModule } from './ai/ai.module';
+import { JobsModule } from './jobs/jobs.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AiModule } from './ai/ai.module';
     PrismaModule,
     AuthModule,
     AiModule,
+    JobsModule,
   ],
   controllers: [AppController],
 })
