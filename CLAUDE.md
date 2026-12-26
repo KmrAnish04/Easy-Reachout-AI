@@ -6,7 +6,7 @@ A job-hunt organizer with AI help. It's a pnpm monorepo:
 - `packages/shared`: shared Zod schemas and types (`@easy-reachout-ai/shared`).
 
 ## Current work
-Each feature has a plan in `docs/plans/`. Right now that's `docs/plans/ai-config.md`.
+Each feature has a plan in `docs/plans/`. Right now that's `docs/plans/job-tracker.md`.
 - Do one step per session, and only the step asked for.
 - Tick the step's boxes once its "Done when" checks pass.
 - If the plan needs to change, say so and edit the plan file. Don't drift from it silently.
