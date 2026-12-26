@@ -24,8 +24,11 @@ import {
 } from 'lucide-react';
 import type {
   JobApplyMethodType,
+  JobPersonRole,
   JobSource,
   JobStatus,
+  JobType,
+  JobWorkMode,
 } from '@easy-reachout-ai/shared';
 
 /**
@@ -92,4 +95,36 @@ export const APPLY_METHOD_DISPLAY: Record<JobApplyMethodType, IconDisplay> = {
   WHATSAPP: { label: 'WhatsApp', icon: MessageCircleIcon, iconClassName: CHAT },
   PHONE: { label: 'Phone', icon: PhoneIcon, iconClassName: CHAT },
   OTHER: { label: 'Other', icon: CircleEllipsisIcon, iconClassName: NEUTRAL },
+};
+
+/** Only the labels, for a list of choices. */
+export const labelsOf = <T extends string>(
+  display: Record<T, { label: string }>,
+) =>
+  Object.fromEntries(
+    Object.entries<{ label: string }>(display).map(([key, { label }]) => [
+      key,
+      label,
+    ]),
+  ) as Record<T, string>;
+
+export const WORK_MODE_LABELS: Record<JobWorkMode, string> = {
+  ONSITE: 'On-site',
+  HYBRID: 'Hybrid',
+  REMOTE: 'Remote',
+};
+
+export const JOB_TYPE_LABELS: Record<JobType, string> = {
+  FULL_TIME: 'Full-time',
+  PART_TIME: 'Part-time',
+  CONTRACT: 'Contract',
+  INTERNSHIP: 'Internship',
+  FREELANCE: 'Freelance',
+};
+
+export const PERSON_ROLE_LABELS: Record<JobPersonRole, string> = {
+  RECRUITER: 'Recruiter',
+  HIRING_MANAGER: 'Hiring manager',
+  REFERRAL: 'Referral',
+  OTHER: 'Other',
 };

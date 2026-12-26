@@ -156,7 +156,7 @@ export const jobPersonSchema = z
   .strict();
 
 const experienceYears = z
-  .number()
+  .number({ invalid_type_error: 'Use whole years' })
   .int('Use whole years')
   .min(0, 'Use 0 or more')
   .max(60, 'Use 60 or less');

@@ -39,8 +39,9 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - **Done when:** a `browser-test` run passes for the navbar, sidebar and Logout, at desktop and phone width.
 
 ## Step 5: Add and edit page
-- [ ] `/jobs/new` and `/jobs/[id]/edit` share one form, in sections: job, ways to apply, people, tracking.
-- [ ] Skills are typed in as tags. "Add another" adds a way to apply or a person. The source is detected from the link.
+- [x] `/jobs/new` and `/jobs/[id]/edit` share one form, in sections: job, ways to apply, people, tracking.
+- [x] Skills are typed in as tags. "Add another" adds a way to apply or a person. The source is detected from the link.
+- [x] Saving a new job opens its edit page, until the job page exists (step 7).
 - **Done when:** a `browser-test` run can add and edit a job with two ways to apply, and a failed save keeps what you typed.
 
 ## Step 6: Jobs list (you can start using it here)
@@ -51,6 +52,7 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 
 ## Step 7: Job page and review
 - [ ] `/jobs/[id]` shows all details, people and status history, with edit and delete.
+- [ ] After adding or editing a job, go to this page instead of the edit page.
 - [ ] Each way to apply has a button: open the link or profile, write the email, open the WhatsApp chat, or call.
 - [ ] Run `/code-review`, fix what it finds, and open a PR into `development`.
 - **Done when:** the job page passes `browser-test`, and the PR is open with lint and all tests passing.
