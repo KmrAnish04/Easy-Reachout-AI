@@ -3,10 +3,20 @@
     "shadcn": {
       "command": "npx",
       "args": [
-        "shadcn@latest", 
-        "mcp", 
-        "--cwd", 
-        "apps/web"]
+        "shadcn@latest",
+        "mcp",
+        "--cwd",
+        "apps/web"
+      ]
+    },
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest"
+      ],
+      "env": {}
     }
   }
 }
