@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { ThemeProvider } from 'next-themes';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -17,9 +18,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={cn('font-sans', inter.variable)}>
+    // The theme's class is added before React starts, so the HTML differs.
+    <html
+      lang="en"
+      className={cn('font-sans', inter.variable)}
+      suppressHydrationWarning
+    >
       <body className={inter.className}>
-        <AuthProvider>{children}</AuthProvider>
+        <ThemeProvider attribute="class" disableTransitionOnChange>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

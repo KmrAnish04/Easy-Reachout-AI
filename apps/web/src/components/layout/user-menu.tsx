@@ -1,7 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { LogOutIcon, SparklesIcon } from 'lucide-react';
+import {
+  LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  SparklesIcon,
+  SunIcon,
+} from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,12 +17,21 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
 
+const THEMES = [
+  { value: 'light', label: 'Light', icon: SunIcon },
+  { value: 'dark', label: 'Dark', icon: MoonIcon },
+  { value: 'system', label: 'System', icon: MonitorIcon },
+];
+
 export function UserMenu() {
+  const { theme, setTheme } = useTheme();
   const { user, logout } = useAuth();
   if (!user) return null;
 
@@ -42,6 +58,21 @@ export function UserMenu() {
             <SparklesIcon />
             AI settings
           </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Theme</DropdownMenuLabel>
+            {THEMES.map(({ value, label, icon: Icon }) => (
+              <DropdownMenuRadioItem key={value} value={value}>
+                <Icon />
+                {label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuGroup>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
           <DropdownMenuItem onClick={() => void logout()}>
             <LogOutIcon />
             Logout

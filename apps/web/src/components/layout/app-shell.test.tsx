@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
+import { ThemeProvider } from 'next-themes';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppShell } from './app-shell';
 
@@ -27,6 +28,9 @@ beforeEach(() => {
     matches: false,
     addEventListener: jest.fn(),
     removeEventListener: jest.fn(),
+    // next-themes still uses these older names.
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
   });
   document.cookie = 'sidebar_state=; path=/; max-age=0';
 });
@@ -63,5 +67,20 @@ describe('AppShell', () => {
     expect(await screen.findByText('priya@example.test')).toBeVisible();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Logout' }));
     expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches to dark mode from the account menu', async () => {
+    (usePathname as jest.Mock).mockReturnValue('/jobs');
+    render(
+      <ThemeProvider attribute="class">
+        <AppShell>Page</AppShell>
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+    const dark = await screen.findByRole('menuitemradio', { name: 'Dark' });
+    expect(document.documentElement).not.toHaveClass('dark');
+    fireEvent.click(dark);
+    expect(document.documentElement).toHaveClass('dark');
+    expect(dark).toBeChecked();
   });
 });
