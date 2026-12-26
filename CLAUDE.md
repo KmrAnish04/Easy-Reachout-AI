@@ -11,6 +11,11 @@ Each feature has a plan in `docs/plans/`. Right now that's `docs/plans/job-track
 - Tick the step's boxes once its "Done when" checks pass.
 - If the plan needs to change, say so and edit the plan file. Don't drift from it silently.
 
+## UI
+- The frontend is in apps/web and uses shadcn/ui.
+- Use the shadcn skill for any UI work.
+- Run shadcn commands from apps/web, not the root.
+
 ## Commands
 - `pnpm db:up` / `pnpm db:down`: start or stop Postgres in Docker.
 - `pnpm dev`: run the API and web together.

@@ -1,174 +1,164 @@
 'use client';
 
-import type React from 'react';
-import { tv, type VariantProps } from 'tailwind-variants';
-import { cn } from '@/lib/utils';
+import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from 'cn';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
-export const InputGroup = (props: React.ComponentProps<'div'>) => {
-  const { className, ...rest } = props;
-
+function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a <fieldset> would add form semantics and its own border and padding around a single input.
     <div
-      className={cn(
-        'group/input-group border-input dark:bg-input/30 has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:ring-destructive/20 has-[[data-slot][aria-invalid=true]]:border-destructive dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40 has-disabled:bg-input/50 dark:has-disabled:bg-input/80 h-8 rounded-lg border transition-colors in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-disabled:opacity-50 has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-3 has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pe-1.5 has-[>[data-align=inline-start]]:[&>input]:ps-1.5 relative flex w-full min-w-0 items-center outline-none has-[>textarea]:h-auto',
-        className,
-      )}
       data-slot="input-group"
       role="group"
-      {...rest}
+      className={cn(
+        'group/input-group relative flex h-9 w-full min-w-0 items-center rounded-4xl border border-input bg-input/30 transition-colors outline-none in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-data-[align=block-end]:rounded-2xl has-data-[align=block-start]:rounded-2xl has-[textarea]:rounded-xl has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:border-ring has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:[&:not(:has([popover]_[data-slot][aria-invalid=true]))]:border-destructive has-[[data-slot][aria-invalid=true]]:[&:not(:has([popover]_[data-slot][aria-invalid=true]))]:ring-[3px] has-[[data-slot][aria-invalid=true]]:[&:not(:has([popover]_[data-slot][aria-invalid=true]))]:ring-destructive/20 dark:has-[[data-slot][aria-invalid=true]]:[&:not(:has([popover]_[data-slot][aria-invalid=true]))]:ring-destructive/40 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5',
+        className,
+      )}
+      {...props}
     />
   );
-};
+}
 
-const inputGroupAddonVariants = tv({
-  base: "text-muted-foreground h-auto gap-2 py-1.5 text-sm font-medium group-data-[disabled=true]/input-group:opacity-50 [&>kbd]:rounded-[calc(var(--radius)-5px)] [&>svg:not([class*='size-'])]:size-4 flex cursor-text select-none items-center justify-center",
-  defaultVariants: {
-    align: 'inline-start',
-  },
-  variants: {
-    /**
-     * Where it sits in the group: `inline-start` or `inline-end` beside the
-     * input, `block-start` or `block-end` above or below it.
-     */
-    align: {
-      'block-end':
-        'px-2.5 pb-2 group-has-[>input]/input-group:pb-2 [.border-t]:pt-2 order-last w-full justify-start',
-      'block-start':
-        'px-2.5 pt-2 group-has-[>input]/input-group:pt-2 [.border-b]:pb-2 order-first w-full justify-start',
-      'inline-end':
-        'pe-2 has-[>button]:me-[-0.3rem] has-[>kbd]:me-[-0.15rem] order-last',
-      'inline-start':
-        'ps-2 has-[>button]:ms-[-0.3rem] has-[>kbd]:ms-[-0.15rem] order-first',
+const inputGroupAddonVariants = cva(
+  "flex h-auto cursor-text items-center justify-center gap-2 py-2 text-sm font-medium text-muted-foreground select-none group-data-[disabled=true]/input-group:opacity-50 **:data-[slot=kbd]:rounded-4xl **:data-[slot=kbd]:bg-muted-foreground/10 **:data-[slot=kbd]:px-1.5 [&>svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      align: {
+        'inline-start':
+          'order-first pl-3 has-[>button]:-ml-1 has-[>kbd]:ml-[-0.15rem]',
+        'inline-end':
+          'order-last pr-3 has-[>button]:-mr-1 has-[>kbd]:mr-[-0.15rem]',
+        'block-start':
+          'order-first w-full justify-start px-3 pt-3 group-has-[>input]/input-group:pt-3 [.border-b]:pb-3',
+        'block-end':
+          'order-last w-full justify-start px-3 pb-3 group-has-[>input]/input-group:pb-3 [.border-t]:pt-3',
+      },
+    },
+    defaultVariants: {
+      align: 'inline-start',
     },
   },
-});
+);
 
-export interface InputGroupAddonProps
-  extends
-    React.ComponentProps<'div'>,
-    VariantProps<typeof inputGroupAddonVariants> {}
-
-export const InputGroupAddon = (props: InputGroupAddonProps) => {
-  const { className, align = 'inline-start', ...rest } = props;
-
+function InputGroupAddon({
+  className,
+  align = 'inline-start',
+  ...props
+}: React.ComponentProps<'div'> & VariantProps<typeof inputGroupAddonVariants>) {
   return (
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: clicking the addon only forwards focus to the input, which the keyboard reaches directly.
-    // biome-ignore lint/a11y/useKeyWithClickEvents: clicking the addon only forwards focus to the input, which the keyboard reaches directly.
-    // biome-ignore lint/a11y/useSemanticElements: a <fieldset> would add form semantics and its own border and padding to an addon.
     <div
-      className={cn(inputGroupAddonVariants({ align }), className)}
-      data-align={align}
+      role="group"
       data-slot="input-group-addon"
-      onClick={(event) => {
-        if ((event.target as HTMLElement).closest('button')) {
+      data-align={align}
+      className={cn(inputGroupAddonVariants({ align }), className)}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button')) {
           return;
         }
         // The group's control, a textarea included; a plain input when the
         // control carries no slot.
-        const group = event.currentTarget.parentElement;
+        const group = e.currentTarget.parentElement;
         (
           group?.querySelector<HTMLElement>(
             '[data-slot=input-group-control]',
           ) ?? group?.querySelector('input')
         )?.focus();
       }}
-      role="group"
-      {...rest}
+      {...props}
     />
   );
-};
-
-const inputGroupButtonVariants = tv({
-  base: 'gap-2 text-sm flex items-center shadow-none',
-  defaultVariants: {
-    size: 'xs',
-  },
-  variants: {
-    size: {
-      'icon-sm': 'size-8 p-0 has-[>svg]:p-0',
-      'icon-xs': 'size-6 rounded-[calc(var(--radius)-3px)] p-0 has-[>svg]:p-0',
-      sm: 'cn-input-group-button-size-sm',
-      xs: "h-6 gap-1 rounded-[calc(var(--radius)-3px)] px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
-    },
-  },
-});
-
-export interface InputGroupButtonProps
-  extends
-    Omit<React.ComponentProps<typeof Button>, 'size' | 'type'>,
-    VariantProps<typeof inputGroupButtonVariants> {
-  /** The button's type: `button` by default, so it never submits its form. */
-  type?: 'button' | 'submit' | 'reset';
 }
 
-export const InputGroupButton = (props: InputGroupButtonProps) => {
-  const {
-    className,
-    type = 'button',
-    variant = 'ghost',
-    size = 'xs',
-    ...rest
-  } = props;
+const inputGroupButtonVariants = cva(
+  'flex items-center gap-2 rounded-4xl text-sm shadow-none',
+  {
+    variants: {
+      size: {
+        xs: "h-6 gap-1 px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
+        sm: '',
+        'icon-xs': 'size-6 p-0 has-[>svg]:p-0',
+        'icon-sm': 'size-8 p-0 has-[>svg]:p-0',
+      },
+    },
+    defaultVariants: {
+      size: 'xs',
+    },
+  },
+);
 
+function InputGroupButton({
+  className,
+  type = 'button',
+  variant = 'ghost',
+  size = 'xs',
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, 'size' | 'type'> &
+  VariantProps<typeof inputGroupButtonVariants> & {
+    type?: 'button' | 'submit' | 'reset';
+  }) {
   return (
     <Button
-      className={cn(inputGroupButtonVariants({ size }), className)}
-      data-size={size}
-      data-slot="input-group-button"
       type={type}
+      data-size={size}
       variant={variant}
-      {...rest}
+      className={cn(inputGroupButtonVariants({ size }), className)}
+      {...props}
     />
   );
-};
+}
 
-export const InputGroupText = (props: React.ComponentProps<'span'>) => {
-  const { className, ...rest } = props;
-
+function InputGroupText({ className, ...props }: React.ComponentProps<'span'>) {
   return (
     <span
       className={cn(
-        "text-muted-foreground gap-2 text-sm [&_svg:not([class*='size-'])]:size-4 flex items-center [&_svg]:pointer-events-none",
+        "flex items-center gap-2 text-sm text-muted-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
-      data-slot="input-group-text"
-      {...rest}
+      {...props}
     />
   );
-};
+}
 
-export const InputGroupInput = (props: React.ComponentProps<typeof Input>) => {
-  const { className, ...rest } = props;
-
+function InputGroupInput({
+  className,
+  ...props
+}: React.ComponentProps<'input'>) {
   return (
     <Input
+      data-slot="input-group-control"
       className={cn(
-        'rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent flex-1',
+        'flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent',
         className,
       )}
-      data-slot="input-group-control"
-      {...rest}
+      {...props}
     />
   );
-};
+}
 
-export const InputGroupTextarea = (
-  props: React.ComponentProps<typeof Textarea>,
-) => {
-  const { className, ...rest } = props;
-
+function InputGroupTextarea({
+  className,
+  ...props
+}: React.ComponentProps<'textarea'>) {
   return (
     <Textarea
+      data-slot="input-group-control"
       className={cn(
-        'rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent flex-1 resize-none',
+        'flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent',
         className,
       )}
-      data-slot="input-group-control"
-      {...rest}
+      {...props}
     />
   );
+}
+
+export {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupText,
+  InputGroupInput,
+  InputGroupTextarea,
 };

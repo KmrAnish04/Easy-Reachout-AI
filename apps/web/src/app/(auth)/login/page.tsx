@@ -97,7 +97,10 @@ export default function LoginPage() {
             Enter your email and password to access your account
           </CardDescription>
         </CardHeader>
-        <form onSubmit={(e) => void handleSubmit(e)}>
+        <form
+          className="flex flex-col gap-6"
+          onSubmit={(e) => void handleSubmit(e)}
+        >
           <CardContent className="space-y-4">
             {error && (
               <Alert variant="destructive">
@@ -124,7 +127,7 @@ export default function LoginPage() {
 
             <Field className="w-full">
               <FieldLabel htmlFor="password">Password</FieldLabel>
-              <InputGroup className="bg-background">
+              <InputGroup>
                 <InputGroupInput
                   id="password"
                   placeholder="••••••••"

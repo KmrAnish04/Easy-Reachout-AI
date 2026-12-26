@@ -1,0 +1,32 @@
+/* Utilities a design may use for its own layout, on top of what the
+   components use. conventions.md lists these: keep the two in step. */
+@source inline("{sm:,md:,lg:,}{block,inline-block,hidden,flex,inline-flex,grid,flex-row,flex-col,flex-wrap,flex-1,shrink-0,grow}");
+@source inline("{sm:,md:,lg:,}grid-cols-{1,2,3,4,5,6,12}");
+@source inline("{sm:,md:,lg:,}col-span-{1,2,3,4,5,6,8,9,12,full}");
+@source inline("{sm:,md:,lg:,}{items,self}-{start,center,end,stretch}");
+@source inline("items-baseline");
+@source inline("{sm:,md:,lg:,}justify-{start,center,end,between}");
+@source inline("{sm:,md:,lg:,}{gap,gap-x,gap-y}-{0,1,1.5,2,3,4,5,6,8,10,12,16}");
+@source inline("{sm:,md:,lg:,}{p,px,py,pt,pr,pb,pl}-{0,1,2,3,4,5,6,8,10,12,16}");
+@source inline("{sm:,md:,lg:,}{m,mx,my,mt,mr,mb,ml}-{0,1,2,3,4,5,6,8,10,12,16,auto}");
+@source inline("{sm:,md:,lg:,}{w,h}-{full,auto,fit,screen,8,10,12,16,24,32,40,48,56,64,72,80,96}");
+@source inline("size-{3,4,5,6,8,9,10,12,16}");
+@source inline("min-w-0");
+@source inline("min-h-{0,screen,full}");
+@source inline("max-w-{xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,full,prose}");
+@source inline("{sm:,md:,lg:,}text-{xs,sm,base,lg,xl,2xl,3xl,4xl,left,center,right}");
+@source inline("font-{sans,heading,normal,medium,semibold,bold}");
+@source inline("leading-{none,tight,snug,normal,relaxed}");
+@source inline("{tracking-tight,tabular-nums,truncate,whitespace-nowrap,underline,underline-offset-4,line-through,capitalize,sr-only}");
+@source inline("line-clamp-{1,2,3}");
+@source inline("{hover:,}bg-{background,card,popover,primary,secondary,muted,accent,destructive,info,success,warning,sidebar,sidebar-accent,sidebar-primary,border}");
+@source inline("bg-{primary,destructive,info,success,warning,muted}/{5,10,20,30,50}");
+@source inline("{hover:,}text-{foreground,card-foreground,popover-foreground,primary,primary-foreground,secondary-foreground,muted-foreground,accent-foreground,destructive,destructive-foreground,info-foreground,success-foreground,warning-foreground,sidebar-foreground,sidebar-accent-foreground,sidebar-primary-foreground}");
+@source inline("{border,border-0,border-t,border-r,border-b,border-l,border-border,border-input,border-primary,border-destructive,border-sidebar-border,border-transparent,border-dashed}");
+@source inline("divide-{x,y,border}");
+@source inline("rounded-{none,sm,md,lg,xl,2xl,3xl,4xl,full}");
+@source inline("shadow-{xs,sm,md,lg,none}");
+@source inline("{relative,absolute,fixed,sticky,inset-0,inset-x-0,top-0,right-0,bottom-0,left-0,z-10,z-20}");
+@source inline("overflow-{hidden,auto,x-auto,y-auto}");
+@source inline("list-{none,disc}");
+@source inline("aspect-{square,video}");

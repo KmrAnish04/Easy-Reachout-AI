@@ -110,7 +110,10 @@ export default function RegisterPage() {
             Enter your details to create your account
           </CardDescription>
         </CardHeader>
-        <form onSubmit={(e) => void handleSubmit(e)}>
+        <form
+          className="flex flex-col gap-6"
+          onSubmit={(e) => void handleSubmit(e)}
+        >
           <CardContent className="space-y-4">
             {error && (
               <Alert variant="destructive">
@@ -137,7 +140,7 @@ export default function RegisterPage() {
 
             <Field className="w-full">
               <FieldLabel htmlFor="password">Password</FieldLabel>
-              <InputGroup className="bg-background">
+              <InputGroup>
                 <InputGroupInput
                   id="password"
                   placeholder="••••••••"
@@ -177,7 +180,7 @@ export default function RegisterPage() {
               <FieldLabel htmlFor="confirmPassword">
                 Confirm Password
               </FieldLabel>
-              <InputGroup className="bg-background">
+              <InputGroup>
                 <InputGroupInput
                   id="confirmPassword"
                   placeholder="••••••••"

@@ -1,0 +1,95 @@
+{
+  "pkg": "easyreachout-ui",
+  "globalName": "EasyReachOut",
+  "shape": "package",
+  "buildCmd": "node .design-sync/pkg/build.mjs",
+  "entry": ".design-sync/pkg/dist/index.js",
+  "srcDir": "../../apps/web/src/components/ui",
+  "cssEntry": "dist/styles.css",
+  "extraFonts": [
+    "fonts/inter.css"
+  ],
+  "docsDir": "../docs",
+  "extraEntries": [
+    "./icons.ts"
+  ],
+  "dtsPropsFor": {
+    "Button": "variant?: \"default\" | \"outline\" | \"secondary\" | \"ghost\" | \"destructive\" | \"link\"; size?: \"default\" | \"xs\" | \"sm\" | \"lg\" | \"icon\" | \"icon-xs\" | \"icon-sm\" | \"icon-lg\"; disabled?: boolean; type?: \"button\" | \"submit\" | \"reset\"; onClick?: (event: React.MouseEvent<HTMLElement>) => void; \"aria-label\"?: string; /** Renders another element or component with the button's look, such as a link. */ render?: React.ReactElement; /** Set to false when render isn't a <button>. */ nativeButton?: boolean; focusableWhenDisabled?: boolean; className?: string; id?: string; style?: React.CSSProperties; children?: React.ReactNode;",
+    "Input": "type?: \"text\" | \"email\" | \"password\" | \"search\" | \"url\" | \"tel\" | \"number\" | \"date\" | \"file\"; value?: string | number; defaultValue?: string | number; placeholder?: string; name?: string; disabled?: boolean; required?: boolean; readOnly?: boolean; autoFocus?: boolean; \"aria-invalid\"?: boolean; \"aria-label\"?: string; \"aria-describedby\"?: string; min?: number | string; max?: number | string; autoComplete?: string; onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void; className?: string; id?: string; style?: React.CSSProperties;",
+    "Textarea": "value?: string | number; defaultValue?: string | number; placeholder?: string; name?: string; disabled?: boolean; required?: boolean; readOnly?: boolean; autoFocus?: boolean; \"aria-invalid\"?: boolean; \"aria-label\"?: string; \"aria-describedby\"?: string; rows?: number; maxLength?: number; onChange?: (event: React.ChangeEvent<HTMLTextAreaElement>) => void; className?: string; id?: string; style?: React.CSSProperties;",
+    "NativeSelect": "size?: \"default\" | \"sm\"; value?: string; defaultValue?: string; name?: string; disabled?: boolean; required?: boolean; \"aria-invalid\"?: boolean; \"aria-label\"?: string; onChange?: (event: React.ChangeEvent<HTMLSelectElement>) => void; className?: string; id?: string; style?: React.CSSProperties; children?: React.ReactNode;",
+    "Label": "htmlFor?: string; className?: string; id?: string; style?: React.CSSProperties; children?: React.ReactNode;",
+    "AlertDialog": "open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; children?: React.ReactNode;",
+    "Switch": "checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void; size?: \"default\" | \"sm\"; disabled?: boolean; required?: boolean; readOnly?: boolean; name?: string; value?: string; \"aria-label\"?: string; className?: string; id?: string; style?: React.CSSProperties; ",
+    "RadioGroup": "value?: string; defaultValue?: string; onValueChange?: (value: string) => void; name?: string; disabled?: boolean; required?: boolean; \"aria-label\"?: string; className?: string; id?: string; style?: React.CSSProperties; children?: React.ReactNode;",
+    "Progress": "/** null means unknown. */ value: number | null; min?: number; max?: number; format?: Intl.NumberFormatOptions; \"aria-label\"?: string; className?: string; id?: string; style?: React.CSSProperties; children?: React.ReactNode;"
+  },
+  "componentSrcMap": {
+    "AlertAction": null,
+    "AlertDescription": null,
+    "AlertDialogAction": null,
+    "AlertDialogCancel": null,
+    "AlertDialogContent": null,
+    "AlertDialogDescription": null,
+    "AlertDialogFooter": null,
+    "AlertDialogHeader": null,
+    "AlertDialogMedia": null,
+    "AlertDialogOverlay": null,
+    "AlertDialogPortal": null,
+    "AlertDialogTitle": null,
+    "AlertDialogTrigger": null,
+    "AlertTitle": null,
+    "CardAction": null,
+    "CardContent": null,
+    "CardDescription": null,
+    "CardFooter": null,
+    "CardHeader": null,
+    "CardTitle": null,
+    "FieldContent": null,
+    "FieldDescription": null,
+    "FieldError": null,
+    "FieldGroup": null,
+    "FieldLabel": null,
+    "FieldLegend": null,
+    "FieldSeparator": null,
+    "FieldSet": null,
+    "FieldTitle": null,
+    "InputGroupAddon": null,
+    "InputGroupButton": null,
+    "InputGroupInput": null,
+    "InputGroupText": null,
+    "InputGroupTextarea": null,
+    "NativeSelectOptGroup": null,
+    "NativeSelectOption": null,
+    "ProgressIndicator": null,
+    "ProgressLabel": null,
+    "ProgressTrack": null,
+    "ProgressValue": null,
+    "RadioGroupItem": null,
+    "TableBody": null,
+    "TableCaption": null,
+    "TableCell": null,
+    "TableFooter": null,
+    "TableHead": null,
+    "TableHeader": null,
+    "TableRow": null
+  },
+  "overrides": {
+    "AlertDialog": {
+      "cardMode": "single",
+      "viewport": "640x380",
+      "primaryStory": "DeleteJob"
+    },
+    "Table": {
+      "cardMode": "column"
+    },
+    "Field": {
+      "cardMode": "column"
+    },
+    "Progress": {
+      "cardMode": "single",
+      "primaryStory": "WithLabel"
+    }
+  },
+  "readmeHeader": ".design-sync/conventions.md"
+}
