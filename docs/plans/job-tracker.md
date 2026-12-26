@@ -10,8 +10,7 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - A job can have several ways to apply: apply link, email, DM, WhatsApp, phone or other.
 - Each job has one next step with a date, such as "Follow up with Priya, 28 Dec".
 - Marking a job as applied fills in the date. If it has no next step, it also gets "Follow up" in 5 days.
-- Saving a link you already have shows a warning, with "Open it" and "Save anyway".
-- Not included: AI, resumes, email or phone reminders, drag-and-drop board, charts, bulk actions, export.
+- Not included: AI, duplicate job warnings (needs more thought), resumes, email or phone reminders, drag-and-drop board, charts, bulk actions, export.
 
 ## Step 1: Branch
 - [x] You merge `feature/ai-config` into `development`.
@@ -19,10 +18,10 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - **Done when:** the new branch contains the `ai-config` code, and lint and all existing tests pass.
 
 ## Step 2: Tables
-- [ ] `jobs`: title, company, location, work mode, job type, experience (from and to), salary, skills, deadline, link to the post, source, description, status, applied date, next step and its date, notes.
-- [ ] `job_apply_methods`: type, the link, email, number or profile, and a note such as "put the job ID in the subject". Many per job.
-- [ ] `job_people`: name, role (recruiter, hiring manager, referral, other), email, phone, profile link. Many per job.
-- [ ] `job_status_changes`: old status, new status, time.
+- [x] `jobs`: title, company, location, work mode, job type, experience (from and to), salary, skills, deadline, link to the post, source, description, status, applied date, next step and its date, notes.
+- [x] `job_apply_methods`: type, the link, email, number or profile, and a note such as "put the job ID in the subject". Many per job.
+- [x] `job_people`: name, role (recruiter, hiring manager, referral, other), email, phone, profile link. Many per job.
+- [x] `job_status_changes`: old status, new status, time.
 - **Done when:** the migration runs on a fresh database, and deleting a job also deletes its rows in the other three tables.
 
 ## Step 3: API (`apps/api/src/jobs/`)
@@ -30,7 +29,6 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - [ ] List jobs with search, filters (including way to apply), sorting and pages.
 - [ ] Change only the status, so the list can do it in one click. Every change is added to the history.
 - [ ] Accept only links that start with `http://` or `https://`.
-- [ ] Warn when the same job is saved twice, even if the two links look different.
 - [ ] Take "today" from the browser, because the server may still be on yesterday's date in India.
 - **Done when:** e2e tests pass, including a 404 for another user's job and one history row per status change.
 

@@ -24,6 +24,7 @@ model User {
   modelChoices UserModelChoice[]
   usagePeriods AiUsagePeriod[]
   aiRequests   AiRequest[]
+  jobs         Job[]
 
   @@index([email])
   @@map("users")
@@ -277,4 +278,142 @@ model AiRequest {
   @@index([userId, startedAt])
   @@index([payer, startedAt])
   @@map("ai_requests")
+}
+
+// ---------------------------------------------------------------------------
+// Job tracker (docs/plans/job-tracker.md)
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  SAVED
+  APPLIED
+  INTERVIEWING
+  OFFER
+  REJECTED
+  CLOSED
+}
+
+enum JobWorkMode {
+  ONSITE
+  HYBRID
+  REMOTE
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  FREELANCE
+}
+
+enum JobSource {
+  LINKEDIN
+  NAUKRI
+  INDEED
+  GLASSDOOR
+  WELLFOUND
+  INSTAHYRE
+  COMPANY_SITE
+  WHATSAPP
+  TELEGRAM
+  REFERRAL
+  OTHER
+}
+
+enum JobApplyMethodType {
+  LINK
+  EMAIL
+  DM
+  WHATSAPP
+  PHONE
+  OTHER
+}
+
+enum JobPersonRole {
+  RECRUITER
+  HIRING_MANAGER
+  REFERRAL
+  OTHER
+}
+
+// CHECK (in migration SQL): experience is not negative and from <= to; a next
+// step date needs a next step.
+model Job {
+  id            String       @id @default(cuid())
+  userId        String       @map("user_id")
+  title         String
+  company       String?
+  location      String?
+  workMode      JobWorkMode? @map("work_mode")
+  jobType       JobType?     @map("job_type")
+  experienceMin Int?         @map("experience_min") // years
+  experienceMax Int?         @map("experience_max")
+  salary        String? // as the post says it, e.g. "12-18 LPA"
+  skills        String[]     @default([])
+  deadline      DateTime?    @db.Date
+  postUrl       String?      @map("post_url")
+  source        JobSource?
+  description   String?
+  status        JobStatus    @default(SAVED)
+  appliedDate   DateTime?    @map("applied_date") @db.Date
+  nextStep      String?      @map("next_step")
+  nextStepDate  DateTime?    @map("next_step_date") @db.Date
+  notes         String?
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applyMethods  JobApplyMethod[]
+  people        JobPerson[]
+  statusChanges JobStatusChange[]
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+  @@index([userId, nextStepDate])
+  @@map("jobs")
+}
+
+model JobApplyMethod {
+  id       String             @id @default(cuid())
+  jobId    String             @map("job_id")
+  type     JobApplyMethodType
+  value    String // the link, email, number or profile
+  note     String? // e.g. "put the job ID in the subject"
+  position Int                @default(0) // order in the form
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("job_apply_methods")
+}
+
+model JobPerson {
+  id         String        @id @default(cuid())
+  jobId      String        @map("job_id")
+  name       String
+  role       JobPersonRole @default(OTHER)
+  email      String?       @db.Citext
+  phone      String?
+  profileUrl String?       @map("profile_url")
+  position   Int           @default(0) // order in the form
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("job_people")
+}
+
+// Rows are never updated: every status change adds one.
+model JobStatusChange {
+  id         String     @id @default(cuid())
+  jobId      String     @map("job_id")
+  fromStatus JobStatus? @map("from_status") // null when the job is created
+  toStatus   JobStatus  @map("to_status")
+  changedAt  DateTime   @default(now()) @map("changed_at")
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, changedAt])
+  @@map("job_status_changes")
 }
