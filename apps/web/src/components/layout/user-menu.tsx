@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
+import { confirmLeave } from '@/hooks/use-leave-warning';
 
 const THEMES = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -73,7 +74,11 @@ export function UserMenu() {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem onClick={() => void logout()}>
+          <DropdownMenuItem
+            onClick={() => {
+              if (confirmLeave()) void logout();
+            }}
+          >
             <LogOutIcon />
             Logout
           </DropdownMenuItem>

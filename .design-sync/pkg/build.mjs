@@ -80,7 +80,8 @@ fs.writeFileSync(
       declaration: true,
       declarationMap: false,
       emitDeclarationOnly: true,
-      rootDir: './src/components/ui',
+      // Components can use hooks and helpers from the rest of src.
+      rootDir: './src',
       outDir: slash(types),
     },
     include: ['src/components/ui/*.tsx'],
@@ -94,6 +95,16 @@ try {
   );
 } finally {
   fs.rmSync(tsconfig);
+}
+// Keep only the components' own types, at the top level.
+const uiTypes = path.join(types, 'components', 'ui');
+for (const f of fs.readdirSync(uiTypes)) {
+  fs.renameSync(path.join(uiTypes, f), path.join(types, f));
+}
+for (const entry of fs.readdirSync(types, { withFileTypes: true })) {
+  if (entry.isDirectory()) {
+    fs.rmSync(path.join(types, entry.name), { recursive: true });
+  }
 }
 for (const f of fs.readdirSync(types)) {
   const p = path.join(types, f);
@@ -127,7 +138,10 @@ const theme = fs
     '--font-heading: var(--font-sans);',
     "--font-heading: 'Inter', ui-sans-serif, system-ui, sans-serif;",
   );
-if (!theme.includes('source(none)') || !theme.includes("--font-sans: 'Inter'")) {
+if (
+  !theme.includes('source(none)') ||
+  !theme.includes("--font-sans: 'Inter'")
+) {
   throw new Error('globals.css changed shape: update the replacements above');
 }
 const safelist = fs.readFileSync(path.join(pkg, 'safelist.css'), 'utf8');

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { ThemeProvider } from 'next-themes';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLeaveWarning } from '@/hooks/use-leave-warning';
 import { AppShell } from './app-shell';
 
 jest.mock('next/navigation', () => ({ usePathname: jest.fn() }));
@@ -67,6 +68,25 @@ describe('AppShell', () => {
     expect(await screen.findByText('priya@example.test')).toBeVisible();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Logout' }));
     expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before logging out with unsaved changes', async () => {
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    (usePathname as jest.Mock).mockReturnValue('/jobs/new');
+    const ChangedForm = () => {
+      useLeaveWarning(true);
+      return null;
+    };
+    render(
+      <AppShell>
+        <ChangedForm />
+      </AppShell>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Logout' }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(logout).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 
   it('switches to dark mode from the account menu', async () => {

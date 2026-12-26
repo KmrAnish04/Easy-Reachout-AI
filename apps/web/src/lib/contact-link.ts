@@ -9,10 +9,11 @@ export interface ContactLink {
 }
 
 /** The value comes from the user, so nothing but these ever becomes a link. */
-const isWebLink = (value: string) => /^https?:\/\/\S+$/i.test(value);
+const isWebLink = (value: string) => /^https?:\/\//i.test(value);
 
 const website = (href: string, label: string): ContactLink => ({
-  href,
+  // The form accepts a link with a space in it, as browsers do.
+  href: href.replace(/\s/g, '%20'),
   label,
   isWebsite: true,
 });
@@ -58,6 +59,9 @@ export function getContactLink(
         isWebsite: false,
       };
     case 'OTHER':
-      return isWebLink(value) ? website(value, 'Open link') : null;
+      // With a space, it's more likely a sentence that starts with a link.
+      return isWebLink(value) && !/\s/.test(value)
+        ? website(value, 'Open link')
+        : null;
   }
 }
