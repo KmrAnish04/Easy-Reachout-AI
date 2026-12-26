@@ -45,9 +45,9 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - **Done when:** a `browser-test` run can add and edit a job with two ways to apply, and a failed save keeps what you typed.
 
 ## Step 6: Jobs list (you can start using it here)
-- [ ] `/jobs` shows a table: title and company, status, location and work mode, source, ways to apply, next step, date added.
-- [ ] Status and source are badges, and ways to apply are icons. The status can be changed in the row.
-- [ ] Follow-ups due come first, then search, filters and sorting. On phones each row becomes a card.
+- [x] `/jobs` shows a table: title and company, status, location and work mode, source, ways to apply, next step, date added.
+- [x] Status and source are badges, and ways to apply are icons. The status can be changed in the row.
+- [x] Follow-ups due come first, then search, filters and sorting. On phones each row becomes a card.
 - **Done when:** a `browser-test` run shows filters survive the Back button and the list works at phone width.
 
 ## Step 7: Job page and review
