@@ -1,5 +1,15 @@
 import type { Metadata } from 'next';
+import {
+  jobApplyMethodTypeSchema,
+  jobSourceSchema,
+  jobStatusSchema,
+} from '@easy-reachout-ai/shared';
 import { PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react';
+import {
+  ApplyMethodIcon,
+  JobSourceBadge,
+  JobStatusBadge,
+} from '@/components/jobs/job-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +49,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { APPLY_METHOD_DISPLAY } from '@/lib/job-display';
 
 export const metadata: Metadata = {
   title: 'Style guide | Easy Reachout AI',
@@ -65,22 +76,19 @@ const JOBS = [
   {
     title: 'Frontend Developer',
     company: 'Acme',
-    status: 'Applied',
-    variant: 'default',
+    status: 'APPLIED',
     nextStep: 'Follow up, 28 Dec',
   },
   {
     title: 'Backend Engineer',
     company: 'Globex',
-    status: 'Saved',
-    variant: 'outline',
+    status: 'SAVED',
     nextStep: 'Apply, 30 Dec',
   },
   {
     title: 'Full Stack Developer',
     company: 'Initech',
-    status: 'Rejected',
-    variant: 'destructive',
+    status: 'REJECTED',
     nextStep: 'None',
   },
 ] as const;
@@ -249,6 +257,24 @@ export default function StyleguidePage() {
             </Badge>
           ))}
         </Example>
+        <Example title="Job status">
+          {jobStatusSchema.options.map((status) => (
+            <JobStatusBadge key={status} status={status} />
+          ))}
+        </Example>
+        <Example title="Job source">
+          {jobSourceSchema.options.map((source) => (
+            <JobSourceBadge key={source} source={source} />
+          ))}
+        </Example>
+        <Example title="Ways to apply">
+          {jobApplyMethodTypeSchema.options.map((type) => (
+            <span key={type} className="flex items-center gap-1.5 text-sm">
+              <ApplyMethodIcon type={type} />
+              {APPLY_METHOD_DISPLAY[type].label}
+            </span>
+          ))}
+        </Example>
       </Section>
 
       <Section id="table" title="Table">
@@ -268,7 +294,7 @@ export default function StyleguidePage() {
                 <TableCell className="font-medium">{job.title}</TableCell>
                 <TableCell>{job.company}</TableCell>
                 <TableCell>
-                  <Badge variant={job.variant}>{job.status}</Badge>
+                  <JobStatusBadge status={job.status} />
                 </TableCell>
                 <TableCell>{job.nextStep}</TableCell>
               </TableRow>

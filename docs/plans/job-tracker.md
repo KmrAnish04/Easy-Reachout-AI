@@ -33,9 +33,9 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - **Done when:** e2e tests pass, including a 404 for another user's job and one history row per status change.
 
 ## Step 4: App layout (shadcn/ui only)
-- [ ] Top navbar: EasyReachOutAI on the left, profile menu on the right with your email and Logout.
-- [ ] Collapsible left sidebar: Jobs and Add job. It remembers whether it's open, and becomes a slide-out menu on phones.
-- [ ] Set shared colours and icons for each status, source and way to apply, so every page matches.
+- [x] Top navbar: EasyReachOutAI on the left, profile menu on the right with your email, AI settings (moved from the old top nav) and Logout.
+- [x] Collapsible left sidebar: Jobs and Add job. It remembers whether it's open, and becomes a slide-out menu on phones.
+- [x] Set shared colours and icons for each status, source and way to apply, so every page matches.
 - **Done when:** a `browser-test` run passes for the navbar, sidebar and Logout, at desktop and phone width.
 
 ## Step 5: Add and edit page
