@@ -9,7 +9,7 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - Statuses: Saved, Applied, Interviewing, Offer, Rejected, Closed.
 - A job can have several ways to apply: apply link, email, DM, WhatsApp, phone or other.
 - Each job has one next step with a date, such as "Follow up with Priya, 28 Dec".
-- Marking a job as applied fills in the date. If it has no next step, it also gets "Follow up" in 5 days.
+- Marking a job as applied fills in the date. If it has no next step, it also gets "Follow up" in 5 days. Moving it back to Saved the same day takes both away again.
 - Not included: AI, duplicate job warnings (needs more thought), resumes, email or phone reminders, drag-and-drop board, charts, bulk actions, export.
 
 ## Step 1: Branch
@@ -51,8 +51,8 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - **Done when:** a `browser-test` run shows filters survive the Back button and the list works at phone width.
 
 ## Step 7: Job page and review
-- [ ] `/jobs/[id]` shows all details, people and status history, with edit and delete.
-- [ ] After adding or editing a job, go to this page instead of the edit page.
-- [ ] Each way to apply has a button: open the link or profile, write the email, open the WhatsApp chat, or call.
+- [x] `/jobs/[id]` shows all details, people and status history, with edit and delete.
+- [x] After adding or editing a job, go to this page instead of the edit page.
+- [x] Each way to apply has a button: open the link or profile, write the email, open the WhatsApp chat, or call.
 - [ ] Run `/code-review`, fix what it finds, and open a PR into `development`.
 - **Done when:** the job page passes `browser-test`, and the PR is open with lint and all tests passing.

@@ -31,6 +31,25 @@ describe('withAppliedDefaults', () => {
     expect(withAppliedDefaults(job, 'SAVED', today)).toEqual(job);
   });
 
+  it('takes back what it filled in when the job is saved again that day', () => {
+    const filled = withAppliedDefaults(applied, 'SAVED', today);
+
+    expect(
+      withAppliedDefaults({ ...filled, status: 'SAVED' }, 'APPLIED', today),
+    ).toEqual({ ...applied, status: 'SAVED' });
+  });
+
+  it('keeps what the user entered when the job is saved again', () => {
+    const job = {
+      status: 'SAVED' as const,
+      appliedDate: '2026-12-01',
+      nextStep: 'Follow up',
+      nextStepDate: '2026-12-30',
+    };
+
+    expect(withAppliedDefaults(job, 'APPLIED', today)).toEqual(job);
+  });
+
   it('leaves a job that was already applied, or is not applied', () => {
     const saved = { ...applied, status: 'SAVED' as const };
 

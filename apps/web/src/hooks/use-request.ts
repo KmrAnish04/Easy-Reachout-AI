@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '@/lib/api-error';
 
 /**
@@ -7,20 +7,22 @@ import { getErrorMessage } from '@/lib/api-error';
  * request is dropped.
  */
 export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
+  const [data, setLoaded] = useState<T | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const isPending = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     setIsLoading(true);
+    isPending.current = true;
     load(signal)
       .then(
         (loaded) => {
           if (signal.aborted) return;
-          setData(loaded);
+          setLoaded(loaded);
           setError('');
         },
         (err: unknown) => {
@@ -28,11 +30,24 @@ export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
         },
       )
       .finally(() => {
-        if (!signal.aborted) setIsLoading(false);
+        if (signal.aborted) return;
+        isPending.current = false;
+        setIsLoading(false);
       });
     return () => controller.abort();
   }, [load, attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
+
+  /** Shows a change that was just saved. */
+  const setData = useCallback(
+    (change: (latest: T | null) => T | null) => {
+      setLoaded(change);
+      // An answer still on its way may be from before the change.
+      if (isPending.current) reload();
+    },
+    [reload],
+  );
+
   return { data, error, isLoading, reload, setData };
 }

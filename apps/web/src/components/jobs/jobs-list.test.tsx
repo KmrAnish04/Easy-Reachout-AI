@@ -94,7 +94,7 @@ describe('JobsList', () => {
     const row = await table();
     expect(
       row.getByRole('link', { name: 'Backend developer' }),
-    ).toHaveAttribute('href', '/jobs/job1/edit');
+    ).toHaveAttribute('href', '/jobs/job1');
     expect(row.getByText('LinkedIn')).toBeInTheDocument();
     expect(row.getAllByRole('img', { name: 'Email' })).toHaveLength(1);
     expect(screen.queryByText(/Follow-ups due/)).not.toBeInTheDocument();
@@ -196,6 +196,31 @@ describe('JobsList', () => {
 
     act(() => window.history.replaceState(null, '', '/jobs?q=zzz'));
     expect(await screen.findByText('No jobs match')).toBeInTheDocument();
+  });
+
+  it('keeps the search box while a cleared search loads', async () => {
+    replaceState(null, '', '/jobs?q=zzz');
+    jobs = [];
+    render(<JobsList />);
+    await screen.findByText('No jobs match');
+    mock.onGet('/jobs').reply(() => new Promise(() => {}));
+    act(() => window.history.replaceState(null, '', '/jobs'));
+    expect(screen.getByLabelText('Search jobs')).toBeInTheDocument();
+    expect(screen.queryByText('No jobs yet')).not.toBeInTheDocument();
+  });
+
+  it('loads again when a status changes during a load', async () => {
+    mock.onPatch('/jobs/job1/status').reply(200, { ...JOB, status: 'OFFER' });
+    render(<JobsList />);
+    const row = await table();
+    mock.onGet('/jobs').reply(() => new Promise(() => {}));
+    act(() => window.history.replaceState(null, '', '/jobs?q=a'));
+    await waitFor(() => expect(queries()).toHaveLength(2));
+    fireEvent.click(row.getByRole('button', { name: /^Status of/ }));
+    fireEvent.click(
+      await screen.findByRole('menuitemradio', { name: 'Offer' }),
+    );
+    await waitFor(() => expect(queries()).toEqual(['', 'q=a', 'q=a']));
   });
 
   it('keeps the filters in the links to other pages', async () => {

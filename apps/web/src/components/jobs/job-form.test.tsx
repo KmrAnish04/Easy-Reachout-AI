@@ -68,7 +68,7 @@ describe('adding a job', () => {
     press('Add job');
 
     await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith('/jobs/job1/edit?added=1'),
+      expect(replace).toHaveBeenCalledWith('/jobs/job1?notice=added'),
     );
     expect(sent('post')).toEqual([
       expect.objectContaining({
@@ -158,6 +158,59 @@ describe('adding a job', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
   });
 
+  it('asks before a link drops what was typed', () => {
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<JobForm />);
+    const cancel = screen.getByRole('link', { name: 'Cancel' });
+    // jsdom can't open pages, so nothing may reach it.
+    const stop = jest.fn((e: Event) => e.preventDefault());
+    window.addEventListener('click', stop);
+
+    fireEvent.click(cancel);
+    expect(confirm).not.toHaveBeenCalled();
+    type(field('Job title'), 'Backend developer');
+    stop.mockClear();
+    fireEvent.click(cancel);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(stop).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    fireEvent.click(cancel);
+    expect(stop).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener('click', stop);
+    confirm.mockRestore();
+  });
+
+  it('stays where the user went when they leave during a save', async () => {
+    let finish = () => {};
+    mock.onPost('/jobs').reply(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve([201, JOB]);
+        }),
+    );
+    const { unmount } = render(<JobForm />);
+    type(field('Job title'), 'Backend developer');
+    press('Add job');
+    await waitFor(() => expect(mock.history.post).toHaveLength(1));
+    unmount();
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('splits a pasted list of skills into lines', () => {
+    render(<JobForm />);
+    fireEvent.paste(field('Skills'), {
+      clipboardData: { getData: () => 'React\r\nNode.js\nSQL' },
+    });
+    expect(
+      within(screen.getByRole('list', { name: 'Added skills' }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['React', 'Node.js', 'SQL']);
+  });
+
   it('takes the source from the link, but keeps one the user picked', () => {
     render(<JobForm />);
     const link = field('Link to the post');
@@ -174,36 +227,27 @@ describe('adding a job', () => {
 });
 
 describe('editing a job', () => {
-  it('loads the job, saves it and shows what the API filled in', async () => {
+  it('loads the job, saves it and goes to its page', async () => {
     mock.onGet('/jobs/job1').reply(200, JOB);
-    mock.onPatch('/jobs/job1').reply(200, {
-      ...JOB,
-      status: 'APPLIED',
-      appliedDate: '2026-12-26',
-      nextStep: 'Follow up',
-      nextStepDate: '2026-12-31',
-    });
-    render(<EditJob id="job1" wasAdded />);
+    mock.onPatch('/jobs/job1').reply(200, JOB);
+    render(<EditJob id="job1" />);
 
-    expect(await screen.findByText('Job added')).toBeVisible();
+    await screen.findByRole('form', { name: 'Edit job' });
     expect(field('Experience from (years)')).toHaveValue('0');
     expect(row('Way to apply 1').getByLabelText('Email address')).toHaveValue(
       'hr@acme.test',
     );
     type(field('Status'), 'APPLIED');
     type(field('Company'), '');
-    expect(screen.queryByText('Job added')).not.toBeInTheDocument();
     press('Save changes');
 
-    expect(await screen.findByText('Changes saved')).toBeVisible();
-    expect(sent('patch')[0]).toMatchObject({
-      status: 'APPLIED',
-      company: null,
-      experienceMin: 0,
-      applyMethods: JOB.applyMethods,
-    });
-    expect(field('Applied date')).toHaveValue('2026-12-26');
-    expect(field('Next step')).toHaveValue('Follow up');
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith('/jobs/job1?notice=saved'),
+    );
+    // Only what changed, so an edit made in another tab isn't undone.
+    expect(sent('patch')).toEqual([
+      { status: 'APPLIED', company: null, today: getToday() },
+    ]);
   });
 
   it('removes the right row', async () => {
@@ -214,7 +258,7 @@ describe('editing a job', () => {
         { type: 'PHONE', value: '9876543210', note: null },
       ],
     });
-    render(<EditJob id="job1" wasAdded={false} />);
+    render(<EditJob id="job1" />);
     await screen.findByRole('group', { name: 'Way to apply 2' });
     press('Remove way to apply 1');
     expect(row('Way to apply 1').getByLabelText('Phone number')).toHaveValue(
@@ -227,7 +271,7 @@ describe('editing a job', () => {
 
   it("says so when the job isn't there", async () => {
     mock.onGet('/jobs/nope').reply(404, { message: 'Job not found' });
-    render(<EditJob id="nope" wasAdded={false} />);
+    render(<EditJob id="nope" />);
     expect(await screen.findByText('Job not found')).toBeVisible();
   });
 });

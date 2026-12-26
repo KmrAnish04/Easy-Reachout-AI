@@ -41,7 +41,13 @@ export function JobsList() {
   const today = getToday();
 
   const list = useRequest(
-    useCallback((signal: AbortSignal) => listJobs(query, signal), [query]),
+    useCallback(
+      async (signal: AbortSignal) => ({
+        ...(await listJobs(query, signal)),
+        query,
+      }),
+      [query],
+    ),
   );
   const followUps = useRequest(
     useCallback(
@@ -87,7 +93,11 @@ export function JobsList() {
 
   const error = list.error || followUps.error;
   const { data } = list;
-  const isUnused = data?.total === 0 && !hasFilters(filters);
+  // Goes by the filters this data was loaded with. The ones in the address may
+  // have just been cleared, and then no jobs doesn't mean there are none.
+  const isUnused =
+    data?.total === 0 &&
+    !hasFilters(parseJobFilters(new URLSearchParams(data.query)));
 
   return (
     <div className="@container flex flex-col gap-4">

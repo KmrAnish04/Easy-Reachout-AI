@@ -132,6 +132,26 @@ export function toJobInput(values: JobFormValues) {
   } satisfies JobFormInput;
 }
 
+/**
+ * The fields that differ between two sets of values. Sending only these keeps
+ * changes made to the job in another tab since it was opened here.
+ */
+export function changedFields(
+  before: JobFormValues,
+  after: JobFormValues,
+): Set<string> {
+  const old = toJobInput(before);
+  return new Set(
+    Object.entries(toJobInput(after))
+      .filter(
+        ([name, value]) =>
+          JSON.stringify(value) !==
+          JSON.stringify(old[name as keyof typeof old]),
+      )
+      .map(([name]) => name),
+  );
+}
+
 function toYears(text: string): number | null {
   const years = text.trim();
   if (!years) return null;

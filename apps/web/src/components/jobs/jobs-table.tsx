@@ -16,8 +16,7 @@ import { cn } from '@/lib/utils';
 import { ApplyMethodIcon, JobSourceBadge } from './job-badges';
 import { JobStatusMenu, type ChangeStatus } from './job-status-menu';
 
-/** Where a job opens: its edit page, until the job page exists (step 7). */
-export const jobHref = ({ id }: Pick<JobListItem, 'id'>) => `/jobs/${id}/edit`;
+export const jobHref = ({ id }: Pick<JobListItem, 'id'>) => `/jobs/${id}`;
 
 interface JobsProps {
   jobs: JobListItem[];
@@ -154,7 +153,7 @@ function ApplyMethods({ job }: { job: JobListItem }) {
   );
 }
 
-function NextStep({ job, today }: { job: JobListItem; today: string }) {
+export function NextStep({ job, today }: { job: JobListItem; today: string }) {
   if (!job.nextStep) return null;
   return (
     <div>

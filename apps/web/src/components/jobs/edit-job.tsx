@@ -9,13 +9,7 @@ import { getErrorMessage } from '@/lib/api-error';
 import { getJob } from '@/lib/jobs-api';
 import { JobForm } from './job-form';
 
-interface EditJobProps {
-  id: string;
-  /** Whether the user came here by adding this job. */
-  wasAdded: boolean;
-}
-
-export function EditJob({ id, wasAdded }: EditJobProps) {
+export function EditJob({ id }: { id: string }) {
   const [job, setJob] = useState<JobResponse | null>(null);
   const [error, setError] = useState('');
 
@@ -45,5 +39,5 @@ export function EditJob({ id, wasAdded }: EditJobProps) {
     );
   }
   if (!job) return <Spinner className="mx-auto my-8" />;
-  return <JobForm job={job} initialNotice={wasAdded ? 'Job added' : ''} />;
+  return <JobForm job={job} />;
 }

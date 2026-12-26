@@ -25,6 +25,10 @@ export const createJob = async (input: CreateJobInput) =>
 export const updateJob = async (id: string, input: UpdateJobInput) =>
   (await api.patch<JobResponse>(`/jobs/${encodeURIComponent(id)}`, input)).data;
 
+export const deleteJob = async (id: string) => {
+  await api.delete(`/jobs/${encodeURIComponent(id)}`);
+};
+
 export const changeJobStatus = async (
   id: string,
   input: ChangeJobStatusInput,

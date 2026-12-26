@@ -22,7 +22,7 @@ interface SkillsFieldProps {
 /** Adds the skills in `text`, separated by commas or lines, without repeats. */
 function withSkills(skills: string[], text: string): string[] {
   const result = [...skills];
-  for (const part of text.split(/[,\n]/)) {
+  for (const part of text.split(/[,\r\n]/)) {
     const skill = part.trim();
     const isNew = !result.some(
       (other) => other.toLowerCase() === skill.toLowerCase(),
@@ -74,6 +74,13 @@ export function SkillsField({ skills, onChange, error }: SkillsFieldProps) {
           const text = e.target.value;
           if (text.includes(',')) add(text);
           else setDraft(text);
+        }}
+        onPaste={(e) => {
+          // The input would join the lines of a pasted list into one skill.
+          const text = e.clipboardData.getData('text');
+          if (!/[\r\n]/.test(text.trim())) return;
+          e.preventDefault();
+          add(`${draft}\n${text}`);
         }}
         onKeyDown={(e) => {
           // While composing, Enter picks a word from the keyboard's list.

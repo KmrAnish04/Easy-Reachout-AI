@@ -3,13 +3,13 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CircleCheckIcon } from 'lucide-react';
 import { jobFormSchema, type JobResponse } from '@easy-reachout-ai/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FieldGroup } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
+import { useLeaveWarning } from '@/hooks/use-leave-warning';
 import { getErrorMessage } from '@/lib/api-error';
 import {
   JOB_SOURCE_DISPLAY,
@@ -28,6 +28,7 @@ import {
   TextField,
 } from './form-fields';
 import {
+  changedFields,
   toFormValues,
   toJobInput,
   type JobFormErrors,
@@ -47,30 +48,28 @@ type TextName = {
 interface JobFormProps {
   /** The job to edit. Without it, the form adds a new one. */
   job?: JobResponse;
-  /** Shown at the top until something changes, such as "Job added". */
-  initialNotice?: string;
 }
 
-export function JobForm({ job, initialNotice = '' }: JobFormProps) {
+export function JobForm({ job }: JobFormProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [saved, setSaved] = useState(() => toFormValues(job));
   const [values, setValues] = useState(saved);
   const [errors, setErrors] = useState<JobFormErrors>({});
   const [saveError, setSaveError] = useState('');
-  const [notice, setNotice] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const isDirty = JSON.stringify(values) !== JSON.stringify(saved);
 
-  // Covers closing or reloading the tab, and being sent to log in again when
-  // the session ends during a save.
+  useLeaveWarning(isDirty);
+
+  const isMounted = useRef(false);
   useEffect(() => {
-    if (!isDirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   /** Changes some values, and drops the errors at or under `path`. */
   const change = (changes: Partial<JobFormValues>, path: string) => {
@@ -140,22 +139,24 @@ export function JobForm({ job, initialNotice = '' }: JobFormProps) {
 
     setIsSaving(true);
     try {
-      const body = { ...input.data, today: getToday() };
-      if (!job) {
-        const added = await createJob(body);
-        setSaved(values); // Nothing left to lose, so leaving needs no warning.
-        router.replace(`/jobs/${added.id}/edit?added=1`);
-        return; // Still saving, so a second click can't add it twice.
-      }
-      // The API may have filled in the applied date and a follow-up.
-      const updated = toFormValues(await updateJob(job.id, body));
-      setSaved(updated);
-      setValues(updated);
-      setNotice('Changes saved');
+      const today = getToday();
+      const changed = changedFields(saved, values);
+      const { id } = job
+        ? await updateJob(job.id, {
+            ...Object.fromEntries(
+              Object.entries(input.data).filter(([name]) => changed.has(name)),
+            ),
+            today,
+          })
+        : await createJob({ ...input.data, today });
+      if (!isMounted.current) return; // The user has gone to another page.
+      setSaved(values); // Nothing left to lose, so leaving needs no warning.
+      router.replace(`/jobs/${id}?notice=${job ? 'saved' : 'added'}`);
+      // Still saving, so a second click can't add it twice.
     } catch (err) {
       setSaveError(getErrorMessage(err));
+      setIsSaving(false);
     }
-    setIsSaving(false);
   };
 
   return (
@@ -168,12 +169,6 @@ export function JobForm({ job, initialNotice = '' }: JobFormProps) {
       onSubmit={(e) => void handleSubmit(e)}
     >
       <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-4">
-        {initialNotice && !notice && !isDirty && (
-          <Alert role="status">
-            <CircleCheckIcon />
-            <AlertDescription>{initialNotice}</AlertDescription>
-          </Alert>
-        )}
         <Card>
           <CardHeader>
             <CardTitle>
@@ -309,20 +304,18 @@ export function JobForm({ job, initialNotice = '' }: JobFormProps) {
             <AlertDescription>{saveError}</AlertDescription>
           </Alert>
         )}
-        {notice && !isDirty && !saveError && !isSaving && (
-          <Alert role="status">
-            <CircleCheckIcon />
-            <AlertDescription>{notice}</AlertDescription>
-          </Alert>
-        )}
 
         <div className="flex gap-2">
           <Button type="submit" disabled={isSaving}>
             {isSaving && <Spinner data-icon="inline-start" />}
             {isSaving ? 'Saving...' : job ? 'Save changes' : 'Add job'}
           </Button>
-          <Link href="/jobs" className={buttonVariants({ variant: 'outline' })}>
-            {job ? 'Back to jobs' : 'Cancel'}
+          <Link
+            href={job ? `/jobs/${job.id}` : '/jobs'}
+            replace
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            Cancel
           </Link>
         </div>
       </fieldset>
