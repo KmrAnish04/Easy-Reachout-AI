@@ -1,28 +1,32 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { withoutAuthLimits } from './auth-limits';
+import { findCookie, setCookies } from './cookies';
+
+function expectClearedCookies(setCookie: string | string[]): void {
+  const cookies = ([] as string[]).concat(setCookie);
+  for (const name of ['accessToken', 'refreshToken']) {
+    expect(cookies).toContainEqual(
+      expect.stringMatching(new RegExp(`^${name}=;.*Expires=Thu, 01 Jan 1970`)),
+    );
+  }
+}
 
 describe('Auth Registration and Login (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await withoutAuthLimits(
+      Test.createTestingModule({ imports: [AppModule] }),
+    ).compile();
 
     app = moduleFixture.createNestApplication();
-
-    // Apply same validation pipe as main app
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.use(cookieParser());
 
     prisma = app.get<PrismaService>(PrismaService);
 
@@ -102,7 +106,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'email',
+        );
       });
 
       it('should return 400 for missing domain', async () => {
@@ -114,7 +120,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'email',
+        );
       });
 
       it('should return 400 for empty email', async () => {
@@ -126,7 +134,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'email',
+        );
       });
 
       it('should return 400 for missing email field', async () => {
@@ -137,7 +147,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('email');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'email',
+        );
       });
     });
 
@@ -151,10 +163,14 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('password');
-        expect(response.body.message.some((msg: string) => 
-          msg.toLowerCase().includes('8')
-        )).toBe(true);
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'password',
+        );
+        expect(
+          response.body.message.some((msg: string) =>
+            msg.toLowerCase().includes('8'),
+          ),
+        ).toBe(true);
       });
 
       it('should return 400 for empty password', async () => {
@@ -166,7 +182,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('password');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'password',
+        );
       });
 
       it('should return 400 for missing password field', async () => {
@@ -177,7 +195,9 @@ describe('Auth Registration and Login (e2e)', () => {
           })
           .expect(400);
 
-        expect(response.body.message).toContain('password');
+        expect(response.body.message.join(' ').toLowerCase()).toContain(
+          'password',
+        );
       });
     });
 
@@ -201,6 +221,18 @@ describe('Auth Registration and Login (e2e)', () => {
           .expect(409);
 
         expect(response.body.message).toContain('Email already registered');
+      });
+
+      it('should return 409, not 500, when requests race for one email', async () => {
+        const responses = await Promise.all(
+          [1, 2, 3].map(() =>
+            request(app.getHttpServer())
+              .post('/auth/register')
+              .send({ email: 'race@example.com', password: 'Password123' }),
+          ),
+        );
+
+        expect(responses.map((r) => r.status).sort()).toEqual([201, 409, 409]);
       });
 
       it('should return 409 for case-insensitive duplicate email', async () => {
@@ -260,19 +292,10 @@ describe('Auth Registration and Login (e2e)', () => {
         expect(response.body).not.toHaveProperty('passwordHash');
 
         // Verify cookies are set
-        const cookies = response.headers['set-cookie'];
-        expect(cookies).toBeDefined();
-        expect(Array.isArray(cookies)).toBe(true);
-
-        const accessTokenCookie = cookies.find((cookie: string) =>
-          cookie.startsWith('accessToken='),
-        );
-        const refreshTokenCookie = cookies.find((cookie: string) =>
-          cookie.startsWith('refreshToken='),
-        );
-
-        expect(accessTokenCookie).toBeDefined();
-        expect(refreshTokenCookie).toBeDefined();
+        expect(setCookies(response)).toEqual([
+          expect.stringMatching(/^accessToken=./),
+          expect.stringMatching(/^refreshToken=./),
+        ]);
       });
 
       it('should set HttpOnly cookies with security flags', async () => {
@@ -281,13 +304,8 @@ describe('Auth Registration and Login (e2e)', () => {
           .send(testUser)
           .expect(200);
 
-        const cookies = response.headers['set-cookie'];
-        const accessTokenCookie = cookies.find((cookie: string) =>
-          cookie.startsWith('accessToken='),
-        );
-        const refreshTokenCookie = cookies.find((cookie: string) =>
-          cookie.startsWith('refreshToken='),
-        );
+        const accessTokenCookie = findCookie(response, 'accessToken');
+        const refreshTokenCookie = findCookie(response, 'refreshToken');
 
         // Verify HttpOnly flag
         expect(accessTokenCookie).toContain('HttpOnly');
@@ -312,10 +330,7 @@ describe('Auth Registration and Login (e2e)', () => {
           .send(testUser)
           .expect(200);
 
-        const cookies = response.headers['set-cookie'];
-        const accessTokenCookie = cookies.find((cookie: string) =>
-          cookie.startsWith('accessToken='),
-        );
+        const accessTokenCookie = findCookie(response, 'accessToken');
 
         // 15 minutes = 900 seconds
         expect(accessTokenCookie).toContain('Max-Age=900');
@@ -327,10 +342,7 @@ describe('Auth Registration and Login (e2e)', () => {
           .send(testUser)
           .expect(200);
 
-        const cookies = response.headers['set-cookie'];
-        const refreshTokenCookie = cookies.find((cookie: string) =>
-          cookie.startsWith('refreshToken='),
-        );
+        const refreshTokenCookie = findCookie(response, 'refreshToken');
 
         // 7 days = 604800 seconds
         expect(refreshTokenCookie).toContain('Max-Age=604800');
@@ -511,12 +523,14 @@ describe('Auth Registration and Login (e2e)', () => {
       expect(meResponse.body.email).toBe(userData.email);
 
       // Step 4: Logout
-      await request(app.getHttpServer())
+      const logoutResponse = await request(app.getHttpServer())
         .post('/auth/logout')
         .set('Cookie', cookies)
         .expect(200);
 
-      // Step 5: Verify protected route is no longer accessible
+      // Step 5: Logout tells the browser to drop both cookies, and a copy of
+      // them no longer works
+      expectClearedCookies(logoutResponse.headers['set-cookie']);
       await request(app.getHttpServer())
         .get('/auth/me')
         .set('Cookie', cookies)
@@ -541,9 +555,7 @@ describe('Auth Registration and Login (e2e)', () => {
         .expect(200);
 
       const loginCookies = loginResponse.headers['set-cookie'];
-      const refreshTokenCookie = loginCookies.find((cookie: string) =>
-        cookie.startsWith('refreshToken='),
-      );
+      const refreshTokenCookie = findCookie(loginResponse, 'refreshToken');
 
       // Access protected route with original token
       await request(app.getHttpServer())
@@ -569,7 +581,8 @@ describe('Auth Registration and Login (e2e)', () => {
 
     it('should redirect to login after refresh token expires', async () => {
       // Test with invalid refresh token to simulate expiration
-      const invalidRefreshCookie = 'refreshToken=invalid-token; Path=/; HttpOnly';
+      const invalidRefreshCookie =
+        'refreshToken=invalid-token; Path=/; HttpOnly';
 
       const response = await request(app.getHttpServer())
         .post('/auth/refresh')
@@ -619,16 +632,13 @@ describe('Auth Registration and Login (e2e)', () => {
         .expect(200);
 
       // Logout from device 1
-      await request(app.getHttpServer())
+      const logoutResponse = await request(app.getHttpServer())
         .post('/auth/logout')
         .set('Cookie', cookies1)
         .expect(200);
 
-      // Device 1 session should be invalid
-      await request(app.getHttpServer())
-        .get('/auth/me')
-        .set('Cookie', cookies1)
-        .expect(401);
+      // Device 1 is told to drop its cookies
+      expectClearedCookies(logoutResponse.headers['set-cookie']);
 
       // Device 2 session should still work
       await request(app.getHttpServer())

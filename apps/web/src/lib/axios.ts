@@ -1,4 +1,8 @@
-import axios from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { redirectToLogin } from './redirect';
+
+// `_retry` is ours: it marks a request that has already been retried.
+type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 
 // Create axios instance with base configuration
 export const api = axios.create({
@@ -6,66 +10,46 @@ export const api = axios.create({
   withCredentials: true, // Essential: Send cookies with every request
 });
 
-// Track refresh attempts to prevent infinite loops
-let isRefreshing = false;
-let refreshQueue: Array<() => void> = [];
+// A 401 from these is the answer itself, not an expired access token.
+const NEVER_REFRESH = ['/auth/login', '/auth/register', '/auth/refresh'];
+
+let refreshing: Promise<unknown> | null = null;
+
+/** Renews the access token. Requests that fail together share one call. */
+const refreshSession = () => {
+  refreshing ??= api.post('/auth/refresh').finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+};
 
 // Response interceptor for token refresh
 api.interceptors.response.use(
   (response) => response, // Pass through successful responses
-  async (error) => {
-    const originalRequest = error.config;
+  async (error: AxiosError) => {
+    const request = error.config as RetriableRequest | undefined;
 
-    // Only handle 401 errors from non-refresh endpoints
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
+    if (
+      error.response?.status !== 401 ||
+      !request ||
+      request._retry ||
+      NEVER_REFRESH.some((endpoint) => request.url?.includes(endpoint))
+    ) {
+      return Promise.reject(error);
+    }
+    request._retry = true;
 
-      // Don't try to refresh for auth endpoints - let errors propagate naturally
-      // /auth/login - wrong credentials should show error, not trigger refresh
-      // /auth/register - validation errors should show, not trigger refresh
-      // /auth/me - initial check to see if user is logged in
-      const authEndpoints = ['/auth/login', '/auth/register', '/auth/me'];
-      const isAuthEndpoint = authEndpoints.some(endpoint => 
-        originalRequest.url?.includes(endpoint)
-      );
-      
-      if (isAuthEndpoint) {
-        return Promise.reject(error);
-      }
-
-      if (isRefreshing) {
-        // Another request is already refreshing, queue this one
-        return new Promise((resolve) => {
-          refreshQueue.push(() => {
-            resolve(api(originalRequest));
-          });
-        });
-      }
-
-      isRefreshing = true;
-
-      try {
-        // Attempt to refresh access token
-        await api.post('/auth/refresh');
-
-        // Refresh successful, process queued requests
-        refreshQueue.forEach((callback) => callback());
-        refreshQueue = [];
-
-        // Retry original request with new token (in cookie)
-        return api(originalRequest);
-      } catch (refreshError) {
-        // Refresh failed, clear queue and redirect to login
-        refreshQueue = [];
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
-        }
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+    try {
+      await refreshSession();
+    } catch (refreshError) {
+      // The session is over. /auth/me asks who is signed in on every page,
+      // public ones too, so there "nobody" is a normal answer: ProtectedRoute
+      // redirects where it's needed.
+      if (!request.url?.includes('/auth/me')) redirectToLogin();
+      return Promise.reject(refreshError);
     }
 
-    return Promise.reject(error);
-  }
+    // Retry with the new token (in cookie)
+    return api(request);
+  },
 );

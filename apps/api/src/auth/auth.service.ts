@@ -1,13 +1,18 @@
 import {
   Injectable,
-  BadRequestException,
   ConflictException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
+import { UserResponse } from '@easy-reachout-ai/shared';
+import { Environment } from '../config/env.validation';
+import { EmailTakenError, UsersRepository } from '../users/users.repository';
 import { PasswordService } from './password.service';
+import { SessionsRepository } from './sessions.repository';
+
+/** How long a login lasts. The refresh token and its cookie expire with it. */
+export const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * JWT payload structure
@@ -15,16 +20,9 @@ import { PasswordService } from './password.service';
 export interface JwtPayload {
   sub: string; // User ID
   email: string; // User email
+  sid?: string; // Session ID. Tokens made before sessions existed have none
   iat?: number; // Issued at timestamp
   exp?: number; // Expiration timestamp
-}
-
-/**
- * User response DTO (excludes sensitive fields)
- */
-export interface UserResponse {
-  id: string;
-  email: string;
 }
 
 /**
@@ -33,45 +31,24 @@ export interface UserResponse {
  */
 @Injectable()
 export class AuthService {
-  // RFC 5322 compliant email regex
-  private readonly emailRegex =
-    /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-
   constructor(
     private readonly jwtService: JwtService,
-    private readonly configService: ConfigService,
-    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<Environment, true>,
+    private readonly users: UsersRepository,
+    private readonly sessions: SessionsRepository,
     private readonly passwordService: PasswordService,
   ) {}
 
   /**
-   * Register a new user
+   * Register a new user. The controller has already checked the input.
    * @param email - User email address
    * @param password - User password (plain text)
    * @returns User object with id and email
-   * @throws BadRequestException if email format is invalid or password is too short
    * @throws ConflictException if email already exists
    */
   async register(email: string, password: string): Promise<UserResponse> {
-    // Validate email format using RFC 5322 regex
-    if (!this.emailRegex.test(email)) {
-      throw new BadRequestException('Invalid email format');
-    }
-
-    // Validate password length (minimum 8 characters)
-    if (password.length < 8) {
-      throw new BadRequestException(
-        'Password must be at least 8 characters',
-      );
-    }
-
-    // Check for existing user by email (case-insensitive)
-    // Prisma with @db.Citext handles case-insensitive comparison automatically
-    const existingUser = await this.prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
+    // Checked first to skip the slow hashing. `create` below has the final say.
+    if (await this.users.findByEmail(email)) {
       throw new ConflictException('Email already registered');
     }
 
@@ -79,12 +56,13 @@ export class AuthService {
     const passwordHash = await this.passwordService.hashPassword(password);
 
     // Create user record in database
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-      },
-    });
+    const user = await this.users
+      .create({ email, passwordHash })
+      .catch((error) => {
+        throw error instanceof EmailTakenError
+          ? new ConflictException('Email already registered')
+          : error;
+      });
 
     // Return user id and email (exclude password hash)
     return {
@@ -97,16 +75,22 @@ export class AuthService {
    * Generate access token with 15-minute expiration
    * @param userId - User ID to include in token payload
    * @param email - User email to include in token payload
+   * @param sessionId - Session the token belongs to
    * @returns Signed JWT access token
    */
-  generateAccessToken(userId: string, email: string): string {
+  generateAccessToken(
+    userId: string,
+    email: string,
+    sessionId: string,
+  ): string {
     const payload: JwtPayload = {
       sub: userId,
       email,
+      sid: sessionId,
     };
 
     return this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('JWT_SECRET'),
+      secret: this.config.get('JWT_SECRET', { infer: true }),
       expiresIn: '15m', // 15 minutes
     });
   }
@@ -115,16 +99,22 @@ export class AuthService {
    * Generate refresh token with 7-day expiration
    * @param userId - User ID to include in token payload
    * @param email - User email to include in token payload
+   * @param sessionId - Session the token belongs to
    * @returns Signed JWT refresh token
    */
-  generateRefreshToken(userId: string, email: string): string {
+  generateRefreshToken(
+    userId: string,
+    email: string,
+    sessionId: string,
+  ): string {
     const payload: JwtPayload = {
       sub: userId,
       email,
+      sid: sessionId,
     };
 
     return this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+      secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
       expiresIn: '7d', // 7 days
     });
   }
@@ -138,12 +128,39 @@ export class AuthService {
   async validateRefreshToken(token: string): Promise<JwtPayload> {
     try {
       const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+        secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
       });
       return payload;
     } catch (error) {
       throw new UnauthorizedException('Invalid refresh token');
     }
+  }
+
+  /**
+   * Exchange a refresh token for a new access token
+   * @param refreshToken - Refresh token from the cookie
+   * @returns Signed JWT access token
+   * @throws UnauthorizedException if the token is invalid or its session ended
+   */
+  async refreshAccessToken(refreshToken: string): Promise<string> {
+    const { sid } = await this.validateRefreshToken(refreshToken);
+    const user = sid ? await this.sessions.findUser(sid) : null;
+    if (!sid || !user) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+    return this.generateAccessToken(user.id, user.email, sid);
+  }
+
+  /**
+   * End the session a refresh token belongs to, so its tokens stop working.
+   * Other devices stay signed in. An invalid token has no session to end.
+   * @param refreshToken - Refresh token from the cookie
+   */
+  async logout(refreshToken: string): Promise<void> {
+    const payload = await this.validateRefreshToken(refreshToken).catch(
+      () => null,
+    );
+    if (payload?.sid) await this.sessions.end(payload.sid);
   }
 
   /**
@@ -161,30 +178,32 @@ export class AuthService {
     refreshToken: string;
     user: UserResponse;
   }> {
-    // Find user by email (case-insensitive via Citext)
-    const user = await this.prisma.user.findUnique({
-      where: { email },
-    });
+    const user = await this.users.findByEmail(email);
 
-    // Return generic error if user not found (don't reveal if email exists)
-    if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
-    }
-
-    // Verify password using PasswordService
+    // Checked even without a user, so the time taken doesn't reveal whether
+    // the email exists. The error is the same for the same reason.
     const isPasswordValid = await this.passwordService.verifyPassword(
       password,
-      user.passwordHash,
+      user?.passwordHash ?? null,
     );
-
-    // Return generic error if password is incorrect (don't reveal if email exists)
-    if (!isPasswordValid) {
+    if (!user || !isPasswordValid) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    // Generate access and refresh tokens on success
-    const accessToken = this.generateAccessToken(user.id, user.email);
-    const refreshToken = this.generateRefreshToken(user.id, user.email);
+    const sessionId = await this.sessions.start(
+      user.id,
+      new Date(Date.now() + SESSION_MS),
+    );
+    const accessToken = this.generateAccessToken(
+      user.id,
+      user.email,
+      sessionId,
+    );
+    const refreshToken = this.generateRefreshToken(
+      user.id,
+      user.email,
+      sessionId,
+    );
 
     // Return tokens and user data
     return {

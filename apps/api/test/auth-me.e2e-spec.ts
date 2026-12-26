@@ -1,25 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { withoutAuthLimits } from './auth-limits';
+import { findCookie } from './cookies';
 
 describe('/auth/me endpoint (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await withoutAuthLimits(
+      Test.createTestingModule({ imports: [AppModule] }),
+    ).compile();
 
     app = moduleFixture.createNestApplication();
-    
+
     // Apply middleware
     app.use(cookieParser());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
-    
+
     await app.init();
 
     prisma = app.get<PrismaService>(PrismaService);
@@ -53,9 +54,9 @@ describe('/auth/me endpoint (e2e)', () => {
       // Extract access token cookie
       const cookies = loginResponse.headers['set-cookie'];
       expect(Array.isArray(cookies)).toBe(true);
-      
-      const accessTokenCookie = (cookies as unknown as string[]).find((cookie: string) =>
-        cookie.startsWith('accessToken='),
+
+      const accessTokenCookie = (cookies as unknown as string[]).find(
+        (cookie: string) => cookie.startsWith('accessToken='),
       );
 
       expect(accessTokenCookie).toBeDefined();
@@ -70,7 +71,7 @@ describe('/auth/me endpoint (e2e)', () => {
       expect(meResponse.body).toHaveProperty('id');
       expect(meResponse.body).toHaveProperty('email');
       expect(meResponse.body.email).toBe(email);
-      
+
       // Verify only id and email are returned (no sensitive data)
       expect(Object.keys(meResponse.body)).toHaveLength(2);
       expect(meResponse.body).not.toHaveProperty('passwordHash');
@@ -98,9 +99,7 @@ describe('/auth/me endpoint (e2e)', () => {
         .send(user1)
         .expect(200);
 
-      const user1Cookie = (login1Response.headers['set-cookie'] as unknown as string[]).find(
-        (cookie: string) => cookie.startsWith('accessToken='),
-      )!;
+      const user1Cookie = findCookie(login1Response, 'accessToken');
 
       // Login as user2
       const login2Response = await request(app.getHttpServer())
@@ -108,9 +107,7 @@ describe('/auth/me endpoint (e2e)', () => {
         .send(user2)
         .expect(200);
 
-      const user2Cookie = (login2Response.headers['set-cookie'] as unknown as string[]).find(
-        (cookie: string) => cookie.startsWith('accessToken='),
-      )!;
+      const user2Cookie = findCookie(login2Response, 'accessToken');
 
       // Verify each user gets their own data
       const me1Response = await request(app.getHttpServer())
@@ -164,10 +161,7 @@ describe('/auth/me endpoint (e2e)', () => {
         .expect(200);
 
       // Extract only refresh token cookie
-      const cookies = loginResponse.headers['set-cookie'];
-      const refreshTokenCookie = (cookies as unknown as string[]).find((cookie: string) =>
-        cookie.startsWith('refreshToken='),
-      )!;
+      const refreshTokenCookie = findCookie(loginResponse, 'refreshToken');
 
       // Try to access /auth/me with only refresh token (should fail)
       const response = await request(app.getHttpServer())
@@ -218,9 +212,7 @@ describe('/auth/me endpoint (e2e)', () => {
         .send({ email, password })
         .expect(200);
 
-      const accessTokenCookie = (loginResponse.headers['set-cookie'] as unknown as string[]).find(
-        (cookie: string) => cookie.startsWith('accessToken='),
-      )!;
+      const accessTokenCookie = findCookie(loginResponse, 'accessToken');
 
       // Delete the user from database
       await prisma.user.deleteMany({ where: { email } });
@@ -232,7 +224,7 @@ describe('/auth/me endpoint (e2e)', () => {
         .expect(401);
 
       expect(response.body.statusCode).toBe(401);
-      expect(response.body.message).toContain('User not found');
+      expect(response.body.message).toContain('Session has ended');
     });
   });
 
@@ -270,9 +262,7 @@ describe('/auth/me endpoint (e2e)', () => {
         .send({ email, password })
         .expect(200);
 
-      const accessTokenCookie = (loginResponse.headers['set-cookie'] as unknown as string[]).find(
-        (cookie: string) => cookie.startsWith('accessToken='),
-      )!;
+      const accessTokenCookie = findCookie(loginResponse, 'accessToken');
 
       // Verify /auth/me works before logout
       await request(app.getHttpServer())
@@ -321,9 +311,7 @@ describe('/auth/me endpoint (e2e)', () => {
         .send({ email, password })
         .expect(200);
 
-      const accessTokenCookie = (loginResponse.headers['set-cookie'] as unknown as string[]).find(
-        (cookie: string) => cookie.startsWith('accessToken='),
-      )!;
+      const accessTokenCookie = findCookie(loginResponse, 'accessToken');
 
       // First request should succeed
       await request(app.getHttpServer())

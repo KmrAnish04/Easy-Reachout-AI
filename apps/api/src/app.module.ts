@@ -1,20 +1,20 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
-import { PrismaService } from './prisma/prisma.service';
-import { validateEnv } from './config/env.validation';
+import { PrismaModule } from './prisma/prisma.module';
+import { throttling } from './common/throttling';
+import { AppConfigModule } from './config/config.module';
 import { AuthModule } from './auth/auth.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      validate: validateEnv,
-      envFilePath: '.env',
-    }),
+    AppConfigModule,
+    ThrottlerModule.forRoot(throttling),
+    PrismaModule,
     AuthModule,
+    AiModule,
   ],
   controllers: [AppController],
-  providers: [PrismaService],
 })
 export class AppModule {}

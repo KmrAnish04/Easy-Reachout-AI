@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { Field as FieldPrimitive } from "@base-ui/react/field";
-import type React from "react";
+import { Field as FieldPrimitive } from '@base-ui/react/field';
+import type React from 'react';
 import {
   createContext,
   useContext,
@@ -9,20 +9,20 @@ import {
   useId,
   useMemo,
   useRef,
-} from "react";
-import { tv, type VariantProps } from "tailwind-variants";
-import { cn } from "@/lib/utils";
-import { Separator } from "@/components/ui/separator";
+} from 'react';
+import { tv, type VariantProps } from 'tailwind-variants';
+import { cn } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
 
-const Label = (props: React.ComponentProps<"label">) => {
+const Label = (props: React.ComponentProps<'label'>) => {
   const { className, ...rest } = props;
 
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: association is via htmlFor or wrapping at the call site
     <label
       className={cn(
-        "gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex select-none items-center peer-disabled:cursor-not-allowed group-data-[disabled=true]:pointer-events-none",
-        className
+        'gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex select-none items-center peer-disabled:cursor-not-allowed group-data-[disabled=true]:pointer-events-none',
+        className,
       )}
       data-slot="label"
       {...rest}
@@ -30,12 +30,15 @@ const Label = (props: React.ComponentProps<"label">) => {
   );
 };
 
-export const FieldSet = (props: React.ComponentProps<"fieldset">) => {
+export const FieldSet = (props: React.ComponentProps<'fieldset'>) => {
   const { className, ...rest } = props;
 
   return (
     <fieldset
-      className={cn("gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3 flex flex-col", className)}
+      className={cn(
+        'gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3 flex flex-col',
+        className,
+      )}
       data-slot="field-set"
       {...rest}
     />
@@ -43,13 +46,16 @@ export const FieldSet = (props: React.ComponentProps<"fieldset">) => {
 };
 
 export const FieldLegend = (
-  props: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }
+  props: React.ComponentProps<'legend'> & { variant?: 'legend' | 'label' },
 ) => {
-  const { className, variant = "legend", ...rest } = props;
+  const { className, variant = 'legend', ...rest } = props;
 
   return (
     <legend
-      className={cn("mb-1.5 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base", className)}
+      className={cn(
+        'mb-1.5 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base',
+        className,
+      )}
       data-slot="field-legend"
       data-variant={variant}
       {...rest}
@@ -57,14 +63,14 @@ export const FieldLegend = (
   );
 };
 
-export const FieldGroup = (props: React.ComponentProps<"div">) => {
+export const FieldGroup = (props: React.ComponentProps<'div'>) => {
   const { className, ...rest } = props;
 
   return (
     <div
       className={cn(
-        "gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4 group/field-group @container/field-group flex w-full flex-col",
-        className
+        'gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4 group/field-group @container/field-group flex w-full flex-col',
+        className,
       )}
       data-slot="field-group"
       {...rest}
@@ -73,9 +79,9 @@ export const FieldGroup = (props: React.ComponentProps<"div">) => {
 };
 
 const fieldVariants = tv({
-  base: "data-[invalid=true]:text-destructive gap-2 group/field flex w-full",
+  base: 'data-[invalid=true]:text-destructive gap-2 group/field flex w-full',
   defaultVariants: {
-    orientation: "vertical",
+    orientation: 'vertical',
   },
   variants: {
     /**
@@ -84,11 +90,11 @@ const fieldVariants = tv({
      */
     orientation: {
       horizontal:
-        "cn-field-orientation-horizontal flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+        'cn-field-orientation-horizontal flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px',
       responsive:
-        "cn-field-orientation-responsive @md/field-group:flex-row flex-col @md/field-group:items-center *:w-full @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+        'cn-field-orientation-responsive @md/field-group:flex-row flex-col @md/field-group:items-center *:w-full @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px',
       vertical:
-        "cn-field-orientation-vertical flex-col *:w-full [&>.sr-only]:w-auto",
+        'cn-field-orientation-vertical flex-col *:w-full [&>.sr-only]:w-auto',
     },
   },
 });
@@ -104,7 +110,7 @@ const InsideLabelContext = createContext(false);
 const CONTROLS =
   'input, textarea, select, [role="combobox"], [role="checkbox"], [role="radio"], [role="switch"], [role="slider"]';
 /** The description ids a field added to a control's `aria-describedby`. */
-const DESCRIBED = "data-field-describedby";
+const DESCRIBED = 'data-field-describedby';
 
 /**
  * Names a field's own descriptions in its own controls' `aria-describedby`,
@@ -121,19 +127,19 @@ const linkDescriptions = (field: HTMLElement) => {
     if (!own(control)) {
       continue;
     }
-    const added = control.getAttribute(DESCRIBED)?.split(" ") ?? [];
-    const current = control.getAttribute("aria-describedby") ?? "";
-    const kept = current.split(" ").filter((id) => id && !added.includes(id));
-    const next = [...kept, ...ids.filter((id) => !kept.includes(id))].join(" ");
+    const added = control.getAttribute(DESCRIBED)?.split(' ') ?? [];
+    const current = control.getAttribute('aria-describedby') ?? '';
+    const kept = current.split(' ').filter((id) => id && !added.includes(id));
+    const next = [...kept, ...ids.filter((id) => !kept.includes(id))].join(' ');
     if (next !== current) {
       if (next) {
-        control.setAttribute("aria-describedby", next);
+        control.setAttribute('aria-describedby', next);
       } else {
-        control.removeAttribute("aria-describedby");
+        control.removeAttribute('aria-describedby');
       }
     }
     if (ids.length > 0) {
-      control.setAttribute(DESCRIBED, ids.join(" "));
+      control.setAttribute(DESCRIBED, ids.join(' '));
     } else {
       control.removeAttribute(DESCRIBED);
     }
@@ -141,8 +147,7 @@ const linkDescriptions = (field: HTMLElement) => {
 };
 
 export interface FieldProps
-  extends React.ComponentProps<"div">,
-    VariantProps<typeof fieldVariants> {
+  extends React.ComponentProps<'div'>, VariantProps<typeof fieldVariants> {
   /**
    * Marks the field invalid, as a form library reports it: the field turns
    * destructive and its Base UI controls (Input, Select, Checkbox, Switch…)
@@ -152,7 +157,7 @@ export interface FieldProps
 }
 
 export const Field = (props: FieldProps) => {
-  const { className, invalid, orientation = "vertical", ref, ...rest } = props;
+  const { className, invalid, orientation = 'vertical', ref, ...rest } = props;
   const root = useRef<HTMLDivElement | null>(null);
   const insideLabel = useContext(InsideLabelContext);
 
@@ -166,7 +171,7 @@ export const Field = (props: FieldProps) => {
     linkDescriptions(field);
     const observer = new MutationObserver(() => linkDescriptions(field));
     observer.observe(field, {
-      attributeFilter: ["aria-describedby", "id"],
+      attributeFilter: ['aria-describedby', 'id'],
       childList: true,
       subtree: true,
     });
@@ -175,19 +180,20 @@ export const Field = (props: FieldProps) => {
 
   const setRef = (node: HTMLDivElement | null) => {
     root.current = node;
-    if (typeof ref === "function") {
+    if (typeof ref === 'function') {
       ref(node);
-    } else if (ref) {
-      ref.current = node;
+    } else if (ref && typeof ref === 'object') {
+      // React 18's types also allow string refs, which have no `current`.
+      (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
     }
   };
 
   const fieldProps = {
     className: cn(fieldVariants({ orientation }), className),
-    "data-orientation": orientation,
-    "data-slot": "field",
+    'data-orientation': orientation,
+    'data-slot': 'field',
     ref: setRef,
-    role: insideLabel ? undefined : "group",
+    role: insideLabel ? undefined : 'group',
     ...rest,
   };
 
@@ -199,20 +205,20 @@ export const Field = (props: FieldProps) => {
   return (
     <FieldPrimitive.Root
       {...fieldProps}
-      data-invalid={invalid ? "true" : undefined}
+      data-invalid={invalid ? 'true' : undefined}
       invalid={invalid}
     />
   );
 };
 
-export const FieldContent = (props: React.ComponentProps<"div">) => {
+export const FieldContent = (props: React.ComponentProps<'div'>) => {
   const { className, ...rest } = props;
 
   return (
     <div
       className={cn(
-        "gap-0.5 group/field-content flex flex-1 flex-col leading-snug",
-        className
+        'gap-0.5 group/field-content flex flex-1 flex-col leading-snug',
+        className,
       )}
       data-slot="field-content"
       {...rest}
@@ -227,9 +233,9 @@ export const FieldLabel = (props: React.ComponentProps<typeof Label>) => {
     <InsideLabelContext.Provider value={true}>
       <Label
         className={cn(
-          "has-data-checked:bg-primary/5 has-data-checked:border-primary/30 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10 gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 *:data-[slot=field]:p-2.5 group/field-label peer/field-label flex w-fit",
-          "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
-          className
+          'has-data-checked:bg-primary/5 has-data-checked:border-primary/30 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10 gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 *:data-[slot=field]:p-2.5 group/field-label peer/field-label flex w-fit',
+          'has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col',
+          className,
         )}
         data-slot="field-label"
         {...rest}
@@ -238,19 +244,22 @@ export const FieldLabel = (props: React.ComponentProps<typeof Label>) => {
   );
 };
 
-export const FieldTitle = (props: React.ComponentProps<"div">) => {
+export const FieldTitle = (props: React.ComponentProps<'div'>) => {
   const { className, ...rest } = props;
 
   return (
     <div
-      className={cn("gap-2 leading-snug text-sm font-medium group-data-[disabled=true]/field:opacity-50 flex w-fit items-center", className)}
+      className={cn(
+        'gap-2 leading-snug text-sm font-medium group-data-[disabled=true]/field:opacity-50 flex w-fit items-center',
+        className,
+      )}
       data-slot="field-label"
       {...rest}
     />
   );
 };
 
-export const FieldDescription = (props: React.ComponentProps<"p">) => {
+export const FieldDescription = (props: React.ComponentProps<'p'>) => {
   const { className, ...rest } = props;
   // The id its field names in the control's `aria-describedby`.
   const id = useId();
@@ -258,10 +267,10 @@ export const FieldDescription = (props: React.ComponentProps<"p">) => {
   return (
     <p
       className={cn(
-        "text-muted-foreground text-start text-sm [[data-variant=legend]+&]:-mt-1.5 font-normal leading-normal group-has-data-horizontal/field:text-balance",
-        "nth-last-2:-mt-1 last:mt-0",
-        "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
-        className
+        'text-muted-foreground text-start text-sm [[data-variant=legend]+&]:-mt-1.5 font-normal leading-normal group-has-data-horizontal/field:text-balance',
+        'nth-last-2:-mt-1 last:mt-0',
+        '[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4',
+        className,
       )}
       data-slot="field-description"
       id={id}
@@ -271,15 +280,18 @@ export const FieldDescription = (props: React.ComponentProps<"p">) => {
 };
 
 export const FieldSeparator = (
-  props: React.ComponentProps<"div"> & {
+  props: React.ComponentProps<'div'> & {
     children?: React.ReactNode;
-  }
+  },
 ) => {
   const { children, className, ...rest } = props;
 
   return (
     <div
-      className={cn("-my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2 relative", className)}
+      className={cn(
+        '-my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2 relative',
+        className,
+      )}
       data-content={!!children}
       data-slot="field-separator"
       {...rest}
@@ -298,13 +310,13 @@ export const FieldSeparator = (
 };
 
 export const FieldError = (
-  props: React.ComponentProps<"div"> & {
+  props: React.ComponentProps<'div'> & {
     /**
      * Errors to show, such as a form library's (`{ message }` each): one as
      * text, several as a list, repeats once.
      */
     errors?: Array<{ message?: string } | undefined>;
-  }
+  },
 ) => {
   const { className, children, errors, ...rest } = props;
 
@@ -329,7 +341,7 @@ export const FieldError = (
       <ul className="ms-4 flex list-disc flex-col gap-1">
         {uniqueErrors.map(
           (error) =>
-            error?.message && <li key={error.message}>{error.message}</li>
+            error?.message && <li key={error.message}>{error.message}</li>,
         )}
       </ul>
     );
@@ -341,7 +353,7 @@ export const FieldError = (
 
   return (
     <div
-      className={cn("text-destructive text-sm font-normal", className)}
+      className={cn('text-destructive text-sm font-normal', className)}
       data-slot="field-error"
       role="alert"
       {...rest}

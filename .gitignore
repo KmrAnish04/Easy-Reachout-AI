@@ -1,6 +1,9 @@
 # Kiro IDE / CLI workspace files
 .kiro/
 
+# Claude
+.claude/
+
 # Dependencies
 node_modules/
 .pnp
@@ -18,6 +21,7 @@ dist/
 .next/
 out/
 build/
+*.tsbuildinfo
 
 # Testing
 coverage/
@@ -38,3 +42,4 @@ pnpm-debug.log*
 # Prisma
 apps/api/prisma/migrations/.env
 
+ai-config-plan-concerns.md

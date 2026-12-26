@@ -1,26 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
-import { PrismaService } from './prisma/prisma.service';
+import { HealthRepository } from './prisma/health.repository';
 
 describe('AppController', () => {
   let controller: AppController;
-  let prismaService: PrismaService;
+  const health = { ping: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [
-        {
-          provide: PrismaService,
-          useValue: {
-            $queryRaw: jest.fn(),
-          },
-        },
-      ],
+      providers: [{ provide: HealthRepository, useValue: health }],
     }).compile();
 
     controller = module.get<AppController>(AppController);
-    prismaService = module.get<PrismaService>(PrismaService);
   });
 
   it('should be defined', () => {
@@ -33,9 +25,9 @@ describe('AppController', () => {
       expect(result).toEqual({ status: 'ok' });
     });
 
-    it('should execute SELECT 1 query via Prisma', async () => {
-      await controller.getHealth();
-      expect(prismaService.$queryRaw).toHaveBeenCalled();
+    it('should fail when the database is unreachable', async () => {
+      health.ping.mockRejectedValueOnce(new Error('unreachable'));
+      await expect(controller.getHealth()).rejects.toThrow('unreachable');
     });
   });
 });

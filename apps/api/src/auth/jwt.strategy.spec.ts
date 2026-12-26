@@ -13,7 +13,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtStrategy } from './jwt.strategy';
-import { PrismaService } from '../prisma/prisma.service';
+import { SessionsRepository } from './sessions.repository';
 import { JwtPayload } from './auth.service';
 
 describe('JwtStrategy', () => {
@@ -28,11 +28,7 @@ describe('JwtStrategy', () => {
     }),
   };
 
-  const mockPrismaService = {
-    user: {
-      findUnique: jest.fn(),
-    },
-  };
+  const mockSessions = { findUser: jest.fn() };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -41,7 +37,7 @@ describe('JwtStrategy', () => {
       providers: [
         JwtStrategy,
         { provide: ConfigService, useValue: mockConfigService },
-        { provide: PrismaService, useValue: mockPrismaService },
+        { provide: SessionsRepository, useValue: mockSessions },
       ],
     }).compile();
 
@@ -49,10 +45,11 @@ describe('JwtStrategy', () => {
   });
 
   describe('validate', () => {
-    it('should return user object when user exists in database', async () => {
+    it('should return the user of the session', async () => {
       const payload: JwtPayload = {
         sub: '123e4567-e89b-12d3-a456-426614174000',
         email: 'test@example.com',
+        sid: 'session-1',
       };
 
       const mockUser = {
@@ -60,7 +57,7 @@ describe('JwtStrategy', () => {
         email: 'test@example.com',
       };
 
-      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      mockSessions.findUser.mockResolvedValue(mockUser);
 
       const result = await strategy.validate(payload);
 
@@ -68,64 +65,31 @@ describe('JwtStrategy', () => {
         id: mockUser.id,
         email: mockUser.email,
       });
-      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
-        where: { id: payload.sub },
-        select: { id: true, email: true },
-      });
+      expect(mockSessions.findUser).toHaveBeenCalledWith('session-1');
     });
 
-    it('should throw UnauthorizedException when user not found in database', async () => {
+    it('should throw UnauthorizedException when the session has ended', async () => {
       const payload: JwtPayload = {
         sub: 'non-existent-user-id',
         email: 'nonexistent@example.com',
+        sid: 'ended',
       };
 
-      mockPrismaService.user.findUnique.mockResolvedValue(null);
+      mockSessions.findUser.mockResolvedValue(null);
 
       await expect(strategy.validate(payload)).rejects.toThrow(
         UnauthorizedException,
       );
-      await expect(strategy.validate(payload)).rejects.toThrow('User not found');
-    });
-
-    it('should query database with correct user id from JWT payload', async () => {
-      const userId = 'specific-user-id';
-      const payload: JwtPayload = {
-        sub: userId,
-        email: 'user@example.com',
-      };
-
-      mockPrismaService.user.findUnique.mockResolvedValue({
-        id: userId,
-        email: 'user@example.com',
-      });
-
-      await strategy.validate(payload);
-
-      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
-        where: { id: userId },
-        select: { id: true, email: true },
-      });
-    });
-
-    it('should only select id and email fields from database', async () => {
-      const payload: JwtPayload = {
-        sub: 'user-id',
-        email: 'user@example.com',
-      };
-
-      mockPrismaService.user.findUnique.mockResolvedValue({
-        id: 'user-id',
-        email: 'user@example.com',
-      });
-
-      await strategy.validate(payload);
-
-      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith(
-        expect.objectContaining({
-          select: { id: true, email: true },
-        }),
+      await expect(strategy.validate(payload)).rejects.toThrow(
+        'Session has ended',
       );
+    });
+
+    it('should reject a token from before sessions existed', async () => {
+      await expect(
+        strategy.validate({ sub: 'user-id', email: 'user@example.com' }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockSessions.findUser).not.toHaveBeenCalled();
     });
   });
 });

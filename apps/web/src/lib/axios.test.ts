@@ -1,17 +1,15 @@
-import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import { api } from './axios';
+import { redirectToLogin } from './redirect';
 
-// Mock window.location
-delete (window as any).location;
-(window as any).location = { href: '' };
+jest.mock('./redirect');
 
 describe('Axios Interceptor - Token Refresh', () => {
   let mock: MockAdapter;
 
   beforeEach(() => {
     mock = new MockAdapter(api);
-    (window as any).location.href = '';
+    jest.mocked(redirectToLogin).mockClear();
   });
 
   afterEach(() => {
@@ -21,10 +19,10 @@ describe('Axios Interceptor - Token Refresh', () => {
   it('should call /auth/refresh on 401 response and retry original request', async () => {
     // First request fails with 401
     mock.onGet('/protected').replyOnce(401);
-    
+
     // Refresh succeeds
     mock.onPost('/auth/refresh').replyOnce(200);
-    
+
     // Retry succeeds
     mock.onGet('/protected').replyOnce(200, { data: 'success' });
 
@@ -40,7 +38,7 @@ describe('Axios Interceptor - Token Refresh', () => {
   it('should redirect to /login when refresh fails with 401', async () => {
     // First request fails with 401
     mock.onGet('/protected').replyOnce(401);
-    
+
     // Refresh fails with 401
     mock.onPost('/auth/refresh').replyOnce(401);
 
@@ -48,7 +46,7 @@ describe('Axios Interceptor - Token Refresh', () => {
       await api.get('/protected');
       fail('Should have thrown an error');
     } catch (error) {
-      expect((window as any).location.href).toBe('/login');
+      expect(redirectToLogin).toHaveBeenCalled();
     }
   });
 
@@ -57,10 +55,10 @@ describe('Axios Interceptor - Token Refresh', () => {
     mock.onGet('/protected1').replyOnce(401);
     mock.onGet('/protected2').replyOnce(401);
     mock.onGet('/protected3').replyOnce(401);
-    
+
     // Only one refresh call should be made
     mock.onPost('/auth/refresh').replyOnce(200);
-    
+
     // All retries succeed
     mock.onGet('/protected1').replyOnce(200, { data: 'success1' });
     mock.onGet('/protected2').replyOnce(200, { data: 'success2' });
@@ -78,7 +76,7 @@ describe('Axios Interceptor - Token Refresh', () => {
     expect(responses[0].data).toEqual({ data: 'success1' });
     expect(responses[1].data).toEqual({ data: 'success2' });
     expect(responses[2].data).toEqual({ data: 'success3' });
-    
+
     // Should only have one refresh call
     expect(mock.history.post.length).toBe(1);
     expect(mock.history.post[0].url).toBe('/auth/refresh');
@@ -93,9 +91,54 @@ describe('Axios Interceptor - Token Refresh', () => {
     } catch (error) {
       // Should NOT attempt to refresh again (infinite loop prevention)
       expect(mock.history.post.length).toBe(1);
-      expect((window as any).location.href).toBe('/login');
     }
   });
+
+  it('should renew the session when the sign-in check finds it expired', async () => {
+    mock.onGet('/auth/me').replyOnce(401);
+    mock.onPost('/auth/refresh').replyOnce(200);
+    mock.onGet('/auth/me').replyOnce(200, { id: '1', email: 'a@example.com' });
+
+    const response = await api.get('/auth/me');
+
+    expect(response.data).toEqual({ id: '1', email: 'a@example.com' });
+    expect(redirectToLogin).not.toHaveBeenCalled();
+  });
+
+  it('should not redirect when the sign-in check finds nobody signed in', async () => {
+    mock.onGet('/auth/me').replyOnce(401);
+    mock.onPost('/auth/refresh').replyOnce(401);
+
+    await expect(api.get('/auth/me')).rejects.toThrow('401');
+
+    expect(redirectToLogin).not.toHaveBeenCalled();
+  });
+
+  it('should fail every waiting request when the refresh fails', async () => {
+    mock.onGet().reply(401);
+    mock.onPost('/auth/refresh').reply(401);
+
+    const results = await Promise.allSettled([
+      api.get('/protected1'),
+      api.get('/protected2'),
+    ]);
+
+    expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected']);
+    expect(mock.history.post.length).toBe(1);
+    expect(redirectToLogin).toHaveBeenCalled();
+  });
+
+  it.each(['/auth/login', '/auth/register'])(
+    'should not refresh after a 401 from %s',
+    async (url) => {
+      mock.onPost(url).replyOnce(401);
+
+      await expect(api.post(url)).rejects.toThrow('401');
+
+      expect(mock.history.post.length).toBe(1);
+      expect(redirectToLogin).not.toHaveBeenCalled();
+    },
+  );
 
   it('should pass through non-401 errors without refresh', async () => {
     mock.onGet('/protected').replyOnce(403, { message: 'Forbidden' });
@@ -106,20 +149,20 @@ describe('Axios Interceptor - Token Refresh', () => {
     } catch (error: any) {
       expect(error.response.status).toBe(403);
       expect(error.response.data.message).toBe('Forbidden');
-      
+
       // Should NOT attempt refresh
       expect(mock.history.post.length).toBe(0);
-      expect((window as any).location.href).toBe('');
+      expect(redirectToLogin).not.toHaveBeenCalled();
     }
   });
 
   it('should use _retry flag to prevent infinite refresh loops', async () => {
     // First request fails
     mock.onGet('/protected').replyOnce(401);
-    
+
     // Refresh succeeds
     mock.onPost('/auth/refresh').replyOnce(200);
-    
+
     // Retry still fails with 401 (maybe token is still invalid)
     mock.onGet('/protected').replyOnce(401);
 

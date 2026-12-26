@@ -10,7 +10,7 @@ Located in `apps/api/src/main.ts`:
 
 ```typescript
 app.enableCors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: config.get('FRONTEND_URL', { infer: true }),
   credentials: true,
   allowedHeaders: ['Content-Type', 'Authorization'],
   exposedHeaders: ['Set-Cookie'],
@@ -21,7 +21,7 @@ app.enableCors({
 ## Settings Explained
 
 ### `origin`
-- **Value**: `process.env.FRONTEND_URL` with fallback to `http://localhost:3000`
+- **Value**: `FRONTEND_URL`, checked at startup in `src/config/env.validation.ts`. It defaults to `http://localhost:3000`, except in production, where it is required
 - **Purpose**: Specifies which domain(s) are allowed to make requests to the API
 - **Environment Variable**: Set `FRONTEND_URL` in `.env` file
 - **Development**: `http://localhost:3000` (Next.js default port)

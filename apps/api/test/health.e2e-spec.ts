@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
+import request from 'supertest';
 import { AppModule } from '../src/app.module';
 
 describe('Health Endpoint (e2e)', () => {
@@ -28,11 +28,9 @@ describe('Health Endpoint (e2e)', () => {
 
   it('GET /health responds within 1000ms', async () => {
     const startTime = Date.now();
-    
-    await request(app.getHttpServer())
-      .get('/health')
-      .expect(200);
-    
+
+    await request(app.getHttpServer()).get('/health').expect(200);
+
     const duration = Date.now() - startTime;
     expect(duration).toBeLessThan(1000);
   });
