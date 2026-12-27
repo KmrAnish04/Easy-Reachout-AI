@@ -14,6 +14,15 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { email } });
   }
 
+  /** Null if the web app hasn't saved it yet. */
+  async getTimezone(id: string): Promise<string | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { timezone: true },
+    });
+    return user?.timezone ?? null;
+  }
+
   /** Does nothing if the user is gone. */
   async setTimezone(id: string, timezone: string): Promise<void> {
     await this.prisma.user.updateMany({ where: { id }, data: { timezone } });

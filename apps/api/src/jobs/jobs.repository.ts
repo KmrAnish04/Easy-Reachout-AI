@@ -48,6 +48,12 @@ export type JobChanges = Omit<
 > &
   Partial<JobLists> & { status: JobStatus };
 
+/** What happened to a job that was only to be saved if it's new. */
+export type AddResult =
+  | { outcome: 'added'; job: FullJob }
+  | { outcome: 'already_saved'; job: ListedJob }
+  | { outcome: 'possible_duplicate'; jobs: ListedJob[] };
+
 /** Every query is limited to the user's own jobs. */
 @Injectable()
 export class JobsRepository {
@@ -79,19 +85,49 @@ export class JobsRepository {
     return { jobs, total };
   }
 
-  create(
+  create(userId: string, job: NewJob): Promise<FullJob> {
+    return createJob(this.prisma, userId, job);
+  }
+
+  /**
+   * The same link is always the same job. The same title and company is only a
+   * possible duplicate, which `allowPossibleDuplicate` saves anyway.
+   */
+  createUnlessDuplicate(
     userId: string,
-    { applyMethods, people, ...fields }: NewJob,
-  ): Promise<FullJob> {
-    return this.prisma.job.create({
-      data: {
-        ...fields,
-        userId,
-        applyMethods: { create: applyMethods },
-        people: { create: people },
-        statusChanges: { create: { toStatus: fields.status } },
-      },
-      include: fullJob,
+    job: NewJob,
+    allowPossibleDuplicate: boolean,
+  ): Promise<AddResult> {
+    return this.prisma.$transaction(async (tx) => {
+      // One at a time per user, so two calls at once can't both find nothing
+      // and both save. Other writes for this user don't wait for it.
+      await tx.$queryRaw`
+        SELECT 1 FROM "users" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
+
+      if (job.postUrl) {
+        // The same function fills post_url_key, so the two always agree.
+        const [{ key }] = await tx.$queryRaw<{ key: string }[]>`
+          SELECT clean_post_url(${job.postUrl}) AS "key"`;
+        const saved = await tx.job.findFirst({
+          where: { userId, postUrlKey: key },
+          select: listItem,
+          orderBy: { createdAt: 'desc' },
+        });
+        if (saved) return { outcome: 'already_saved', job: saved };
+      }
+
+      if (!allowPossibleDuplicate) {
+        // Both columns are citext, so capitals don't matter.
+        const jobs = await tx.job.findMany({
+          where: { userId, title: job.title, company: job.company ?? null },
+          select: listItem,
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+        });
+        if (jobs.length) return { outcome: 'possible_duplicate', jobs };
+      }
+
+      return { outcome: 'added', job: await createJob(tx, userId, job) };
     });
   }
 
@@ -141,6 +177,23 @@ export class JobsRepository {
     });
     return count > 0;
   }
+}
+
+function createJob(
+  db: Prisma.TransactionClient,
+  userId: string,
+  { applyMethods, people, ...fields }: NewJob,
+): Promise<FullJob> {
+  return db.job.create({
+    data: {
+      ...fields,
+      userId,
+      applyMethods: { create: applyMethods },
+      people: { create: people },
+      statusChanges: { create: { toStatus: fields.status } },
+    },
+    include: fullJob,
+  });
 }
 
 function toWhere(userId: string, query: ListJobsQuery): Prisma.JobWhereInput {

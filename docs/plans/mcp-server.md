@@ -35,11 +35,11 @@ One step per session. The job tracker is merged into `development`.
 - **Done when:** a `browser-test` run creates, copies and revokes a token, at desktop and phone width.
 
 ## Step 4: MCP endpoint, `search_jobs` and `add_job`
-- [ ] `apps/api/src/mcp/`: controller, server factory, and one file per tool. The user always comes from the token, never from tool input.
-- [ ] `search_jobs` returns short results in pages. `add_job` marks the job as added by an agent.
-- [ ] `add_job` checks for duplicates first. It compares links without tracking parts such as `utm_source`, but keeps parts that identify the job, such as Indeed's `jk`. The clean-up exists once, as the Postgres function `clean_post_url()`: compare `jobs.post_url_key` with `clean_post_url(<new link>)`, and don't rewrite it in TypeScript.
-- [ ] Limit requests per token, and check the `Origin` header.
-- [ ] Save every tool call in `mcp_tool_calls`, failed ones too, with the calling app's `User-Agent`. Return the request id in every result, so it can be found in the Claude chat. Leave out tokens, notes, descriptions and people's contact details. Delete rows after 30 days. Rejected logins go to the server log only.
+- [x] `apps/api/src/mcp/`: controller, server factory, and one file per tool. The user always comes from the token, never from tool input.
+- [x] `search_jobs` returns short results in pages. `add_job` marks the job as added by an agent.
+- [x] `add_job` checks for duplicates first. It compares links without tracking parts such as `utm_source`, but keeps parts that identify the job, such as Indeed's `jk`. The clean-up exists once, as the Postgres function `clean_post_url()`: compare `jobs.post_url_key` with `clean_post_url(<new link>)`, and don't rewrite it in TypeScript.
+- [x] Limit requests to 60 a minute per token, and check the `Origin` header: only `FRONTEND_URL` or none. Refuse batches, which would get around the limit.
+- [x] Save every tool call in `mcp_tool_calls`, failed ones too, with the calling app's `User-Agent`. Return the request id in every result, so it can be found in the Claude chat. Leave out tokens, notes, descriptions, next steps, ways to apply and people: only the fields listed in `to-loggable.ts` are saved, so step 5's tools must add theirs. Requests refused by the limit never reach a tool, so they aren't saved. Delete rows after 30 days. Rejected logins go to the server log only.
 - **Done when:** e2e tests cover permissions, another user's jobs and adding the same link twice (also at the same moment), and Claude Code adds a real job through `http://localhost:3001/mcp`.
 
 ## Step 5: Remaining tools

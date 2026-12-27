@@ -25,10 +25,10 @@ import { findCookie } from './cookies';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Stands in for the real endpoint, which comes in step 4 of the plan. */
-@Controller('mcp')
+/** Shows what the guard found. The real /mcp is tested in mcp.e2e-spec.ts. */
+@Controller('who-am-i')
 @UseGuards(AccessTokenGuard)
-class FakeMcpController {
+class WhoAmIController {
   @Post()
   whoAmI(@Req() req: TokenRequest) {
     return req.access;
@@ -44,7 +44,7 @@ describe('Access tokens (e2e)', () => {
     const moduleRef = await withoutAuthLimits(
       Test.createTestingModule({
         imports: [AppModule, AccessTokensModule],
-        controllers: [FakeMcpController],
+        controllers: [WhoAmIController],
       }),
     ).compile();
     app = moduleRef.createNestApplication();
@@ -93,8 +93,8 @@ describe('Access tokens (e2e)', () => {
     };
   }
 
-  const callMcp = (token: string) =>
-    http().post('/mcp').set('Authorization', `Bearer ${token}`);
+  const callWithToken = (token: string) =>
+    http().post('/who-am-i').set('Authorization', `Bearer ${token}`);
 
   describe('creating', () => {
     it('returns the token once and stores only its hash', async () => {
@@ -156,13 +156,13 @@ describe('Access tokens (e2e)', () => {
     });
   });
 
-  describe('using a token on /mcp', () => {
+  describe('using a token', () => {
     it('acts as its user, with its permissions', async () => {
       const { id, token } = await user.created({
         permissions: ['jobs:read', 'jobs:write', 'jobs:read'],
       });
 
-      const { body } = await callMcp(token).expect(201);
+      const { body } = await callWithToken(token).expect(201);
 
       expect(body).toEqual({
         user: { id: expect.any(String), email: 'tokens@example.com' },
@@ -176,10 +176,10 @@ describe('Access tokens (e2e)', () => {
       const lastUsed = async () => (await user.list())[0].lastUsedAt;
       expect(await lastUsed()).toBeNull();
 
-      await callMcp(token).expect(201);
+      await callWithToken(token).expect(201);
       const first = await lastUsed();
       expect(first).not.toBeNull();
-      await callMcp(token).expect(201);
+      await callWithToken(token).expect(201);
       expect(await lastUsed()).toBe(first);
 
       const old = new Date(Date.now() - 2 * 60_000);
@@ -187,7 +187,7 @@ describe('Access tokens (e2e)', () => {
         where: { id },
         data: { lastUsedAt: old },
       });
-      await callMcp(token).expect(201);
+      await callWithToken(token).expect(201);
       expect(new Date((await lastUsed())!).getTime()).toBeGreaterThan(
         old.getTime(),
       );
@@ -200,26 +200,26 @@ describe('Access tokens (e2e)', () => {
         data: { permissions: ['jobs:read', 'jobs:retired'] },
       });
 
-      const { body } = await callMcp(token).expect(201);
+      const { body } = await callWithToken(token).expect(201);
 
       expect(body.permissions).toEqual(['jobs:read']);
     });
   });
 
-  describe('rejecting on /mcp', () => {
+  describe('rejecting', () => {
     const expectRejected = async (call: request.Test) => {
       const { body, headers } = await call.expect(401);
       expect(body.message).toBe('Invalid or expired access token');
       expect(headers['www-authenticate']).toBe('Bearer');
     };
 
-    it('a missing token', () => expectRejected(http().post('/mcp')));
+    it('a missing token', () => expectRejected(http().post('/who-am-i')));
 
     it('a wrong token', async () => {
       const { token } = await user.created();
 
-      await expectRejected(callMcp(`${token}x`));
-      await expectRejected(callMcp(`ero_${'a'.repeat(43)}`));
+      await expectRejected(callWithToken(`${token}x`));
+      await expectRejected(callWithToken(`ero_${'a'.repeat(43)}`));
     });
 
     it('an expired token', async () => {
@@ -229,25 +229,25 @@ describe('Access tokens (e2e)', () => {
         data: { expiresAt: new Date(Date.now() - 1000) },
       });
 
-      await expectRejected(callMcp(token));
+      await expectRejected(callWithToken(token));
       // Still listed, so the user can see why it stopped working.
       expect(await user.list()).toHaveLength(1);
     });
 
     it('a revoked token, at once', async () => {
       const { id, token } = await user.created();
-      await callMcp(token).expect(201);
+      await callWithToken(token).expect(201);
 
       await user.revoke(id).expect(204);
 
-      await expectRejected(callMcp(token));
+      await expectRejected(callWithToken(token));
     });
 
     it('the token of a deleted user', async () => {
       const { token } = await user.created();
       await prisma.user.deleteMany({});
 
-      await expectRejected(callMcp(token));
+      await expectRejected(callWithToken(token));
     });
 
     it('the normal login', async () => {
@@ -259,8 +259,8 @@ describe('Access tokens (e2e)', () => {
       const cookie = findCookie(login, 'accessToken');
       const jwt = cookie.split(';')[0].split('=')[1];
 
-      await expectRejected(http().post('/mcp').set('Cookie', cookie));
-      await expectRejected(callMcp(jwt));
+      await expectRejected(http().post('/who-am-i').set('Cookie', cookie));
+      await expectRejected(callWithToken(jwt));
     });
   });
 
@@ -306,7 +306,7 @@ describe('Access tokens (e2e)', () => {
       expect(await other.list()).toEqual([]);
       await other.revoke(id).expect(404);
 
-      await callMcp(token).expect(201);
+      await callWithToken(token).expect(201);
     });
   });
 });

@@ -19,7 +19,13 @@ import {
   JobChanges,
   JobsRepository,
   ListedJob,
+  NewJob,
 } from './jobs.repository';
+
+/** Only a job that was added is new; the others were there already. */
+export type AgentAddResult =
+  | { outcome: 'added' | 'already_saved'; job: JobListItem }
+  | { outcome: 'possible_duplicate'; jobs: JobListItem[] };
 
 @Injectable()
 export class JobsService {
@@ -39,21 +45,24 @@ export class JobsService {
     return toResponse(orNotFound(await this.jobs.findForUser(userId, id)));
   }
 
-  async create(
+  async create(userId: string, input: CreateJobInput): Promise<JobResponse> {
+    return toResponse(await this.jobs.create(userId, toNewJob(input)));
+  }
+
+  /** For AI agents, which can't tell by themselves that a job is saved. */
+  async createByAgent(
     userId: string,
-    { today, ...input }: CreateJobInput,
-  ): Promise<JobResponse> {
-    checkToday(today);
-    const job = withAppliedDefaults(input, null, today);
-    const saved = await this.jobs.create(userId, {
-      ...job,
-      deadline: job.deadline && toDate(job.deadline),
-      appliedDate: job.appliedDate && toDate(job.appliedDate),
-      nextStepDate: job.nextStepDate && toDate(job.nextStepDate),
-      applyMethods: inOrder(job.applyMethods),
-      people: inOrder(job.people),
-    });
-    return toResponse(saved);
+    input: CreateJobInput,
+    allowPossibleDuplicate: boolean,
+  ): Promise<AgentAddResult> {
+    const result = await this.jobs.createUnlessDuplicate(
+      userId,
+      { ...toNewJob(input), addedBy: 'AGENT' },
+      allowPossibleDuplicate,
+    );
+    return result.outcome === 'possible_duplicate'
+      ? { outcome: result.outcome, jobs: result.jobs.map(toListItem) }
+      : { outcome: result.outcome, job: toListItem(result.job) };
   }
 
   /** Changes only the fields that were sent. */
@@ -81,6 +90,19 @@ function checkToday(today: string): void {
       "Your device's date looks wrong. Check it and try again.",
     );
   }
+}
+
+function toNewJob({ today, ...input }: CreateJobInput): NewJob {
+  checkToday(today);
+  const job = withAppliedDefaults(input, null, today);
+  return {
+    ...job,
+    deadline: job.deadline && toDate(job.deadline),
+    appliedDate: job.appliedDate && toDate(job.appliedDate),
+    nextStepDate: job.nextStepDate && toDate(job.nextStepDate),
+    applyMethods: inOrder(job.applyMethods),
+    people: inOrder(job.people),
+  };
 }
 
 function orNotFound(job: FullJob | null): FullJob {
