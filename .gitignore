@@ -3,6 +3,7 @@
 
 # Claude
 .claude/
+.agents/
 
 # Dependencies
 node_modules/
