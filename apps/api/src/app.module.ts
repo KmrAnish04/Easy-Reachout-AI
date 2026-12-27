@@ -7,6 +7,7 @@ import { AppConfigModule } from './config/config.module';
 import { AuthModule } from './auth/auth.module';
 import { AiModule } from './ai/ai.module';
 import { JobsModule } from './jobs/jobs.module';
+import { AccessTokensModule } from './access-tokens/access-tokens.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { JobsModule } from './jobs/jobs.module';
     AuthModule,
     AiModule,
     JobsModule,
+    AccessTokensModule,
   ],
   controllers: [AppController],
 })

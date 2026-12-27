@@ -21,10 +21,10 @@ One step per session. The job tracker is merged into `development`.
 - **Done when:** the migration runs on a fresh database and on one with jobs in it, and existing tests pass.
 
 ## Step 2: Access tokens (API)
-- [ ] Create, list and revoke tokens, using the normal login only: a token can't create another token.
-- [ ] Generate tokens from 32 random bytes with a recognisable prefix. Show each once, store only its hash, never log it, and expire it after 90 days by default.
-- [ ] Permission names such as `jobs:read` live once in `packages/shared`, so user roles can reuse them later.
-- [ ] A guard that turns `Authorization: Bearer …` into a user and permissions. Only `/mcp` accepts it, and OAuth can plug in here later.
+- [x] Create, list and revoke tokens, using the normal login only: a token can't create another token.
+- [x] Generate tokens from 32 random bytes with a recognisable prefix. Show each once, store only its hash, never log it, and expire it after 90 days by default.
+- [x] Permission names such as `jobs:read` live once in `packages/shared`, so user roles can reuse them later.
+- [x] A guard that turns `Authorization: Bearer …` into a user and permissions. Only `/mcp` accepts it, and OAuth can plug in here later.
 - **Done when:** e2e tests reject missing, wrong, expired and revoked tokens, and a token doesn't work on `/jobs`.
 
 ## Step 3: Access tokens (web)
