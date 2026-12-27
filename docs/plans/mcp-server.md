@@ -43,12 +43,12 @@ One step per session. The job tracker is merged into `development`.
 - **Done when:** e2e tests cover permissions, another user's jobs and adding the same link twice (also at the same moment), and Claude Code adds a real job through `http://localhost:3001/mcp`.
 
 ## Step 5: Remaining tools
-- [ ] `get_job`, `change_status` and `update_job`. Mark which tools only read, so Claude can ask before the others.
-- [ ] `update_job` can't clear fields or change people and ways to apply: the API replaces those lists whole, so Claude could wipe them by accident.
-- [ ] Errors tell Claude what to do next, such as "Job not found, use search_jobs".
-- [ ] Design the badge, filter and activity list first with the design command, and wait for approval before writing their code.
-- [ ] Show an "Added by agent" badge and filter in the jobs list.
-- [ ] Show recent agent activity on `/settings/access-tokens`: time, token, tool, result, error and request id.
+- [x] `get_job`, `change_status` and `update_job`. Mark which tools only read, so Claude can ask before the others.
+- [x] `update_job` can't clear fields or change people and ways to apply: the API replaces those lists whole, so Claude could wipe them by accident.
+- [x] Errors tell Claude what to do next, such as "Job not found, use search_jobs".
+- [x] Design the badge, filter and activity list first with the design command, and wait for approval before writing their code. Approved: https://claude.ai/artifact/Du5fHiu5GbUPahsaPDJtLS
+- [x] Show an "Added by agent" badge and filter in the jobs list.
+- [x] Show recent agent activity on `/settings/access-tokens`: time, token, tool, result, error and request id.
 - **Done when:** e2e tests pass for every tool, and `browser-test` passes for the badge, filter and activity list.
 
 ## Step 6: Put it online and connect Claude

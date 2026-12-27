@@ -13,6 +13,7 @@ describe('job filters', () => {
       q: 'node & go',
       status: ['SAVED' as const, 'APPLIED' as const],
       applyMethod: ['EMAIL' as const],
+      addedBy: ['AGENT' as const],
       sort: 'title' as const,
       order: 'asc' as const,
       page: 3,

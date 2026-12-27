@@ -13,7 +13,8 @@ const SAVED_FIELDS = [
   'order',
   'page',
   'pageSize',
-  // add_job
+  // one job
+  'jobId',
   'title',
   'company',
   'location',

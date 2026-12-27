@@ -476,6 +476,23 @@ describe('/jobs (e2e)', () => {
       expect(body.total).toBe(expected.length);
     });
 
+    it('filters by who added the job', async () => {
+      await prisma.job.updateMany({
+        where: { title: 'Data Analyst' },
+        data: { addedBy: 'AGENT' },
+      });
+      const addedBy = async (value: string) =>
+        titles((await user.list({ addedBy: value }).expect(200)).body).sort();
+
+      expect(await addedBy('AGENT')).toEqual(['Data Analyst']);
+      expect(await addedBy('USER')).toEqual([
+        'Backend Engineer',
+        'Frontend Engineer',
+      ]);
+      expect(await addedBy('USER,AGENT')).toHaveLength(3);
+      await user.list({ addedBy: 'BOT' }).expect(400);
+    });
+
     it('sorts, with jobs that have no value last', async () => {
       const sorted = async (sort: string, order: string) =>
         titles((await user.list({ sort, order }).expect(200)).body);

@@ -30,6 +30,7 @@ export function parseJobFilters(params: {
     workMode: read('workMode'),
     jobType: read('jobType'),
     applyMethod: read('applyMethod'),
+    addedBy: read('addedBy'),
     sort: read('sort'),
     order: read('order'),
     page: read('page'),
@@ -58,6 +59,7 @@ export const NO_FILTERS = {
   workMode: [],
   jobType: [],
   applyMethod: [],
+  addedBy: [],
 } satisfies Partial<JobFilters>;
 
 export const hasFilters = (filters: JobFilters) =>

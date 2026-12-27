@@ -167,6 +167,7 @@ function toListItem(job: ListedJob): JobListItem {
       value,
       note,
     })),
+    addedBy: job.addedBy,
     createdAt: job.createdAt.toISOString(),
   };
 }

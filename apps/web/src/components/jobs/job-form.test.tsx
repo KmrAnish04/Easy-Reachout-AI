@@ -29,6 +29,7 @@ const JOB: JobResponse = {
   nextStep: null,
   nextStepDate: null,
   applyMethods: [{ type: 'EMAIL', value: 'hr@acme.test', note: null }],
+  addedBy: 'USER',
   createdAt: '2026-12-25T00:00:00.000Z',
   experienceMin: 0,
   experienceMax: null,

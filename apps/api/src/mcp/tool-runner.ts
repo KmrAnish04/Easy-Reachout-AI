@@ -57,7 +57,11 @@ export class ToolRunner {
       content: [
         {
           type: 'text',
-          text: JSON.stringify({ requestId, ...(result?.data ?? { error }) }),
+          text: JSON.stringify(
+            { requestId, ...(result?.data ?? { error }) },
+            // Empty fields only cost the agent tokens.
+            (_key, value: unknown) => (value === null ? undefined : value),
+          ),
         },
       ],
       ...(!result && { isError: true }),

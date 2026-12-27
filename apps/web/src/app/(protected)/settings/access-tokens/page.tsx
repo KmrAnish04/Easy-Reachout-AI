@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ActivityCard } from '@/components/access-tokens/activity-card';
 import { TokensPanel } from '@/components/access-tokens/tokens-panel';
 
 export const metadata: Metadata = { title: 'Access tokens | Easy Reachout AI' };
@@ -13,6 +14,7 @@ export default function AccessTokensPage() {
         </p>
       </div>
       <TokensPanel />
+      <ActivityCard />
     </div>
   );
 }

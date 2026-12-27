@@ -26,6 +26,7 @@ const listItem = {
   nextStep: true,
   nextStepDate: true,
   createdAt: true,
+  addedBy: true,
   applyMethods: inFormOrder,
 } satisfies Prisma.JobSelect;
 
@@ -197,7 +198,8 @@ function createJob(
 }
 
 function toWhere(userId: string, query: ListJobsQuery): Prisma.JobWhereInput {
-  const { status, source, workMode, jobType, applyMethod, dueBy } = query;
+  const { status, source, workMode, jobType, applyMethod, addedBy, dueBy } =
+    query;
   const words = query.q.split(/\s+/).filter(Boolean);
   return {
     userId,
@@ -205,6 +207,7 @@ function toWhere(userId: string, query: ListJobsQuery): Prisma.JobWhereInput {
     ...(source.length && { source: { in: source } }),
     ...(workMode.length && { workMode: { in: workMode } }),
     ...(jobType.length && { jobType: { in: jobType } }),
+    ...(addedBy.length && { addedBy: { in: addedBy } }),
     ...(applyMethod.length && {
       applyMethods: { some: { type: { in: applyMethod } } },
     }),

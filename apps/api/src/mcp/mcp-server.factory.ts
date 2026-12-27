@@ -5,7 +5,10 @@ import { CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { McpCaller, McpTool } from './tool';
 import { ToolRunner } from './tool-runner';
 import { AddJobTool } from './tools/add-job.tool';
+import { ChangeStatusTool } from './tools/change-status.tool';
+import { GetJobTool } from './tools/get-job.tool';
 import { SearchJobsTool } from './tools/search-jobs.tool';
+import { UpdateJobTool } from './tools/update-job.tool';
 
 @Injectable()
 export class McpServerFactory {
@@ -14,9 +17,12 @@ export class McpServerFactory {
   constructor(
     private readonly runner: ToolRunner,
     searchJobs: SearchJobsTool,
+    getJob: GetJobTool,
     addJob: AddJobTool,
+    changeStatus: ChangeStatusTool,
+    updateJob: UpdateJobTool,
   ) {
-    this.tools = [searchJobs, addJob];
+    this.tools = [searchJobs, getJob, addJob, changeStatus, updateJob];
   }
 
   /** A server for one request, which acts for one caller. */
@@ -26,7 +32,7 @@ export class McpServerFactory {
       {
         capabilities: { tools: {} },
         instructions:
-          "The user's job tracker: find the jobs they saved and add new ones. Jobs can't be deleted here; the user does that in the app.",
+          "The user's job tracker: find, add and update the jobs they saved. Jobs can't be deleted here; the user does that in the app.",
       },
     );
 
@@ -40,8 +46,8 @@ export class McpServerFactory {
           description: tool.description,
           inputSchema: tool.input as unknown as AnySchema,
           annotations: {
-            readOnlyHint: tool.readOnly,
-            destructiveHint: false,
+            readOnlyHint: tool.effect === 'reads',
+            destructiveHint: tool.effect === 'overwrites',
             openWorldHint: false,
           },
         },

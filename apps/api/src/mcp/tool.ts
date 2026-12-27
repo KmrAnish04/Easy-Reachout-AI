@@ -22,17 +22,10 @@ export interface McpTool<Input extends z.AnyZodObject = z.AnyZodObject> {
   description: string;
   permission: Permission;
   /** Lets the agent's app ask the user before a tool that changes something. */
-  readOnly: boolean;
+  effect: 'reads' | 'adds' | 'overwrites';
   input: Input;
   run(caller: McpCaller, input: z.output<Input>): Promise<ToolResult>;
 }
 
 /** Went wrong in a way the agent can fix, so it gets to see the message. */
 export class ToolError extends Error {}
-
-/** Empty fields only cost the agent tokens. */
-export function withoutNulls<T extends object>(value: T): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(value).filter(([, field]) => field !== null),
-  ) as Partial<T>;
-}

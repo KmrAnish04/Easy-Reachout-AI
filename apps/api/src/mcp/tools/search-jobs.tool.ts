@@ -47,7 +47,7 @@ export class SearchJobsTool implements McpTool<typeof input> {
   readonly description =
     "Search the jobs saved in the user's job tracker. Returns a short summary of each job, one page at a time. Without filters it lists the newest first.";
   readonly permission = 'jobs:read';
-  readonly readOnly = true;
+  readonly effect = 'reads';
   readonly input = input;
 
   constructor(private readonly jobs: JobsService) {}

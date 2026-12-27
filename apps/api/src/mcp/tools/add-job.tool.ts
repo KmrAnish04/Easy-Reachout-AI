@@ -7,28 +7,10 @@ import { todayIn } from '../../jobs/job-dates';
 import { JobsService } from '../../jobs/jobs.service';
 import { UsersRepository } from '../../users/users.repository';
 import { McpCaller, McpTool, ToolResult } from '../tool';
+import { jobFields } from './job-fields';
 import { toJobSummary } from './job-summary';
 
-// The same fields and limits as the web app's form.
-const fields = createJobSchema.innerType().omit({ today: true });
-const { shape } = fields;
-
-const input = fields.extend({
-  postUrl: shape.postUrl.describe(
-    'Full link to the job post. Always give it if there is one: it is how the same job is recognised',
-  ),
-  source: shape.source.describe('Where the post was found'),
-  salary: shape.salary.describe('As the post says it, such as "12-18 LPA"'),
-  experienceMin: shape.experienceMin.describe('In years'),
-  experienceMax: shape.experienceMax.describe('In years'),
-  deadline: shape.deadline.describe('Last day to apply, as YYYY-MM-DD'),
-  status: shape.status.describe(
-    'APPLIED only if the user says they applied. Then the applied date and a follow-up are filled in',
-  ),
-  appliedDate: shape.appliedDate.describe('YYYY-MM-DD'),
-  nextStepDate: shape.nextStepDate.describe('YYYY-MM-DD. Needs nextStep'),
-  applyMethods: shape.applyMethods.describe('Ways to apply, best first'),
-  people: shape.people.describe('Contacts for this job'),
+const input = jobFields.extend({
   confirmedDifferentJob: z
     .boolean()
     .default(false)
@@ -44,7 +26,7 @@ export class AddJobTool implements McpTool<typeof input> {
   readonly description =
     "Save a job to the user's job tracker. Only the title is required; fill in what the post says and never guess. It checks for duplicates itself: a job with the same link is returned instead of saved again, and one with the same title and company is not saved until you confirm.";
   readonly permission = 'jobs:write';
-  readonly readOnly = false;
+  readonly effect = 'adds';
   readonly input = input;
 
   constructor(

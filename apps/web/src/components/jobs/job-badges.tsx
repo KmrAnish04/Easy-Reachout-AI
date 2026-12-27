@@ -1,3 +1,4 @@
+import { BotIcon } from 'lucide-react';
 import type {
   JobApplyMethodType,
   JobSource,
@@ -27,6 +28,16 @@ export function JobSourceBadge({ source }: { source: JobSource }) {
     <Badge variant="outline">
       <Icon data-icon="inline-start" className={iconClassName} />
       {label}
+    </Badge>
+  );
+}
+
+/** Only for jobs an AI agent added. The user's own need no badge. */
+export function AgentBadge() {
+  return (
+    <Badge variant="outline">
+      <BotIcon data-icon="inline-start" className="text-info-foreground" />
+      Added by agent
     </Badge>
   );
 }

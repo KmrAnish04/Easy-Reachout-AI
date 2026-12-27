@@ -2,7 +2,7 @@ import { Logger, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { Permission } from '@easy-reachout-ai/shared';
+import { Permission, toolCallListSchema } from '@easy-reachout-ai/shared';
 import cookieParser from 'cookie-parser';
 import { AddressInfo } from 'net';
 import request from 'supertest';
@@ -17,6 +17,8 @@ import {
 } from '../src/mcp/tool-calls/tool-calls.cleaner';
 import { ToolCallsRepository } from '../src/mcp/tool-calls/tool-calls.repository';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { withoutAuthLimits } from './auth-limits';
+import { findCookie } from './cookies';
 
 const ALL: Permission[] = ['jobs:read', 'jobs:write'];
 const LINK = 'https://in.indeed.com/viewjob?jk=abc123';
@@ -28,9 +30,9 @@ describe('/mcp (e2e)', () => {
   let user: { id: string };
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleRef = await withoutAuthLimits(
+      Test.createTestingModule({ imports: [AppModule] }),
+    ).compile();
     app = moduleRef.createNestApplication();
     app.use(cookieParser());
     await app.init();
@@ -157,9 +159,12 @@ describe('/mcp (e2e)', () => {
 
   describe('permissions', () => {
     it.each([
-      [['jobs:read'], ['search_jobs']],
-      [['jobs:write'], ['add_job']],
-      [ALL, ['search_jobs', 'add_job']],
+      [['jobs:read'], ['search_jobs', 'get_job']],
+      [['jobs:write'], ['add_job', 'change_status', 'update_job']],
+      [
+        ALL,
+        ['search_jobs', 'get_job', 'add_job', 'change_status', 'update_job'],
+      ],
     ] as [Permission[], string[]][])('%j lists %j', async (given, names) => {
       const { client } = await connect(user.id, given);
 
@@ -168,16 +173,24 @@ describe('/mcp (e2e)', () => {
       expect(tools.map(({ name }) => name)).toEqual(names);
     });
 
-    it('describes the tools, and which only read', async () => {
+    it('describes the tools, and which only read or overwrite', async () => {
       const { client } = await connect();
 
       const { tools } = await client.listTools();
 
-      expect(tools.map((tool) => tool.annotations?.readOnlyHint)).toEqual([
-        true,
-        false,
+      expect(
+        tools.map(({ annotations: a }) => [
+          a?.readOnlyHint,
+          a?.destructiveHint,
+        ]),
+      ).toEqual([
+        [true, false],
+        [true, false],
+        [false, false],
+        [false, true],
+        [false, true],
       ]);
-      const { inputSchema } = tools[1];
+      const { inputSchema } = tools[2];
       expect(inputSchema.required).toEqual(['title']);
       expect(inputSchema.properties).toHaveProperty('postUrl.description');
       // Neither may come from the agent.
@@ -191,13 +204,22 @@ describe('/mcp (e2e)', () => {
 
       const added = await reader.add();
       const found = await writer.search();
+      const { job } = await writer.add();
+      const refused = [
+        await writer.call('get_job', { jobId: job.id }),
+        await reader.call('change_status', { jobId: job.id, status: 'OFFER' }),
+        await reader.call('update_job', { jobId: job.id, title: 'Changed' }),
+      ];
 
       expect(added).toMatchObject({
         isError: true,
         error: expect.stringContaining('jobs:write'),
       });
       expect(found.isError).toBe(true);
-      expect(await prisma.job.count()).toBe(0);
+      expect(refused.map(({ isError }) => isError)).toEqual([true, true, true]);
+      expect(await prisma.job.findMany()).toMatchObject([
+        { title: 'Backend Engineer', status: 'SAVED' },
+      ]);
     });
   });
 
@@ -409,6 +431,233 @@ describe('/mcp (e2e)', () => {
       const mine = await (await connect()).add({ postUrl: LINK });
 
       expect(mine.outcome).toBe('added');
+    });
+  });
+
+  describe('tools for a saved job', () => {
+    const NOT_FOUND = 'Job not found. Use search_jobs to find its id.';
+
+    it('get_job returns everything saved', async () => {
+      const agent = await connect();
+      const { job: added } = await agent.add({
+        notes: 'Ask about the team',
+        description: 'Build APIs',
+        people: [{ name: 'Priya', phone: '+91 98765 43210' }],
+        applyMethods: [{ type: 'EMAIL', value: 'hr@example.com' }],
+      });
+
+      const { job } = await agent.call('get_job', { jobId: added.id });
+
+      expect(job).toMatchObject({
+        id: added.id,
+        notes: 'Ask about the team',
+        description: 'Build APIs',
+        addedBy: 'AGENT',
+        people: [{ name: 'Priya', role: 'OTHER', phone: '+91 98765 43210' }],
+        applyMethods: [{ type: 'EMAIL', value: 'hr@example.com' }],
+      });
+      expect(job).not.toHaveProperty('salary'); // empty
+    });
+
+    it("change_status follows the web app's rules", async () => {
+      const agent = await connect();
+      const { job: added } = await agent.add();
+
+      const { job } = await agent.call('change_status', {
+        jobId: added.id,
+        status: 'APPLIED',
+      });
+
+      expect(job).toMatchObject({
+        status: 'APPLIED',
+        appliedDate: todayIn(null),
+        nextStep: 'Follow up',
+      });
+      const history = await prisma.jobStatusChange.findMany({
+        where: { jobId: added.id },
+        orderBy: { changedAt: 'asc' },
+      });
+      expect(history.map(({ toStatus }) => toStatus)).toEqual([
+        'SAVED',
+        'APPLIED',
+      ]);
+    });
+
+    it('update_job changes only what is sent', async () => {
+      const agent = await connect();
+      const { job: added } = await agent.add({
+        company: 'Acme',
+        notes: 'Keep me',
+        skills: ['Node.js'],
+        people: [{ name: 'Priya' }],
+        applyMethods: [{ type: 'EMAIL', value: 'hr@example.com' }],
+      });
+
+      const result = await agent.call('update_job', {
+        jobId: added.id,
+        salary: '20 LPA',
+        deadline: '2027-02-01',
+      });
+
+      expect(result.message).toBe('Saved. Changed: salary, deadline.');
+      const { job } = await agent.call('get_job', { jobId: added.id });
+      expect(job).toMatchObject({
+        title: 'Backend Engineer',
+        company: 'Acme',
+        salary: '20 LPA',
+        deadline: '2027-02-01',
+        notes: 'Keep me',
+        skills: ['Node.js'],
+        people: [{ name: 'Priya' }],
+        applyMethods: [{ value: 'hr@example.com' }],
+      });
+    });
+
+    it.each([
+      [{ notes: '' }, "Can't clear notes"],
+      [{ company: null, salary: ' ' }, "Can't clear company, salary"],
+      [{ skills: [] }, "Can't clear skills"],
+      [{ title: '' }, 'title: Enter a job title'],
+      [{ people: [] }, 'people'],
+      [{ applyMethods: [] }, 'applyMethods'],
+      [{ status: 'OFFER' }, 'status'],
+      [{ addedBy: 'USER' }, 'addedBy'],
+      [{ experienceMin: 9 }, 'experienceMax'],
+      [{}, 'Send at least one field'],
+    ])('update_job refuses %j and changes nothing', async (args, message) => {
+      const agent = await connect();
+      const { job } = await agent.add({
+        company: 'Acme',
+        salary: '10 LPA',
+        notes: 'Keep me',
+        skills: ['Node.js'],
+        experienceMax: 3,
+        people: [{ name: 'Priya' }],
+      });
+      const saved = () =>
+        prisma.job.findUnique({
+          where: { id: job.id },
+          include: { people: true, applyMethods: true },
+        });
+      const before = await saved();
+
+      const result = await agent.call('update_job', { jobId: job.id, ...args });
+
+      expect(result).toMatchObject({
+        isError: true,
+        error: expect.stringContaining(message),
+      });
+      expect(await saved()).toEqual(before);
+    });
+
+    it.each([
+      ['get_job', {}],
+      ['change_status', { status: 'OFFER' }],
+      ['update_job', { title: 'Mine now' }],
+    ])("%s can't reach another user's job", async (tool, args) => {
+      const other = await createUser('other@example.com');
+      const { job } = await (await connect(other.id)).add();
+      const mine = await connect();
+
+      const theirs = await mine.call(tool, { jobId: job.id, ...args });
+      const missing = await mine.call(tool, { jobId: 'nope', ...args });
+
+      expect(theirs).toMatchObject({ isError: true, error: NOT_FOUND });
+      expect(missing.error).toBe(NOT_FOUND);
+      expect(await prisma.job.findMany()).toMatchObject([
+        { title: 'Backend Engineer', status: 'SAVED' },
+      ]);
+    });
+  });
+
+  describe('GET /tool-calls', () => {
+    async function signIn(email: string) {
+      const credentials = { email, password: 'Password123' };
+      const http = () => request(app.getHttpServer());
+      await http().post('/auth/register').send(credentials).expect(201);
+      const login = await http().post('/auth/login').send(credentials);
+      const cookie = findCookie(login, 'accessToken');
+      const { id } = await prisma.user.findUniqueOrThrow({ where: { email } });
+      return {
+        id,
+        calls: async (query = {}) => {
+          const { body } = await http()
+            .get('/tool-calls')
+            .query(query)
+            .set('Cookie', cookie)
+            .expect(200);
+          return toolCallListSchema.strict().parse(body);
+        },
+      };
+    }
+
+    it('shows the user their own calls, newest first', async () => {
+      const me = await signIn('me@example.com');
+      const other = await signIn('other@example.com');
+      const agent = await connect(me.id);
+      const { job, requestId } = await agent.add({ company: 'Acme' });
+      await agent.call('change_status', { jobId: job.id, status: 'APPLIED' });
+      const failed = await agent.call('get_job', { jobId: 'nope' });
+      await app.get(AccessTokensService).revoke(me.id, agent.tokenId);
+
+      const { items, nextCursor } = await me.calls();
+
+      const token = { name: 'Test', last4: agent.token.slice(-4) };
+      const about = { id: job.id, title: 'Backend Engineer', company: 'Acme' };
+      expect(nextCursor).toBeNull();
+      expect(items).toMatchObject([
+        {
+          tool: 'get_job',
+          result: 'failed',
+          error: failed.error,
+          token,
+          job: null,
+        },
+        { tool: 'change_status', result: 'APPLIED', token, job: about },
+        {
+          tool: 'add_job',
+          result: 'added',
+          requestId,
+          error: null,
+          job: about,
+        },
+      ]);
+      expect((await other.calls()).items).toEqual([]);
+    });
+
+    it('comes in pages without gaps or repeats', async () => {
+      const me = await signIn('me@example.com');
+      const createdAt = new Date();
+      await prisma.mcpToolCall.createMany({
+        data: Array.from({ length: 45 }, (_, i) => ({
+          requestId: String(i),
+          userId: me.id,
+          tool: 'search_jobs',
+          result: 'found 0',
+          durationMs: 1,
+          createdAt, // all at once, the hardest case
+        })),
+      });
+
+      const first = await me.calls();
+      const second = await me.calls({ cursor: first.nextCursor });
+      const third = await me.calls({ cursor: second.nextCursor });
+
+      const pages = [first, second, third].map(({ items }) => items);
+      expect(pages.map(({ length }) => length)).toEqual([20, 20, 5]);
+      expect(new Set(pages.flat().map(({ id }) => id)).size).toBe(45);
+      expect(third.nextCursor).toBeNull();
+    });
+
+    it('needs the normal login, not a token', async () => {
+      const { token } = await createToken();
+      const http = () => request(app.getHttpServer());
+
+      await http().get('/tool-calls').expect(401);
+      await http()
+        .get('/tool-calls')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(401);
     });
   });
 

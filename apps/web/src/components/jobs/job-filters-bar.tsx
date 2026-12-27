@@ -22,6 +22,7 @@ import {
   NativeSelectOption,
 } from '@/components/ui/native-select';
 import {
+  ADDED_BY_LABELS,
   APPLY_METHOD_DISPLAY,
   JOB_SOURCE_DISPLAY,
   JOB_STATUS_DISPLAY,
@@ -110,6 +111,12 @@ export function JobFiltersBar({ filters, onChange }: JobFiltersBarProps) {
           options={JOB_TYPE_LABELS}
           selected={filters.jobType}
           onChange={(jobType) => onChange({ jobType })}
+        />
+        <FilterMenu
+          label="Added by"
+          options={ADDED_BY_LABELS}
+          selected={filters.addedBy}
+          onChange={(addedBy) => onChange({ addedBy })}
         />
         {hasFilters(filters) && (
           <Button
