@@ -31,6 +31,7 @@ const JOB: JobResponse = {
     { type: 'LINK', value: 'https://acme.test/1', note: null },
     { type: 'DM', value: '@priya', note: null },
   ],
+  addedBy: 'USER',
   createdAt: '2026-12-25T10:00:00.000Z',
   experienceMin: 0,
   experienceMax: 2,

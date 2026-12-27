@@ -44,6 +44,7 @@ const JOB: JobListItem = {
     { type: 'EMAIL', value: 'hr@acme.test', note: null },
     { type: 'EMAIL', value: 'jobs@acme.test', note: null },
   ],
+  addedBy: 'USER',
   createdAt: '2026-12-25T10:00:00.000Z',
 };
 
@@ -98,6 +99,25 @@ describe('JobsList', () => {
     expect(row.getByText('LinkedIn')).toBeInTheDocument();
     expect(row.getAllByRole('img', { name: 'Email' })).toHaveLength(1);
     expect(screen.queryByText(/Follow-ups due/)).not.toBeInTheDocument();
+  });
+
+  it('marks only the jobs an agent added', async () => {
+    jobs = [JOB, { ...JOB, id: 'job2', title: 'Tester', addedBy: 'AGENT' }];
+    render(<JobsList />);
+    const [, own, agents] = (await table()).getAllByRole('row');
+    expect(within(own).queryByText('Added by agent')).not.toBeInTheDocument();
+    expect(within(agents).getByText('Added by agent')).toBeInTheDocument();
+  });
+
+  it('filters by who added the job', async () => {
+    render(<JobsList />);
+    await table();
+    fireEvent.click(screen.getByRole('button', { name: 'Added by' }));
+    fireEvent.click(
+      await screen.findByRole('menuitemcheckbox', { name: 'Agent' }),
+    );
+    await waitFor(() => expect(queries().at(-1)).toBe('addedBy=AGENT'));
+    expect(window.location.search).toBe('?addedBy=AGENT');
   });
 
   it('loads with the filters in the address', async () => {

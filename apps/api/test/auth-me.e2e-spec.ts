@@ -334,4 +334,51 @@ describe('/auth/me endpoint (e2e)', () => {
         .expect(401);
     });
   });
+
+  describe('PATCH /auth/me', () => {
+    const signIn = async () => {
+      const credentials = {
+        email: 'zone@example.com',
+        password: 'Password123',
+      };
+      const http = request(app.getHttpServer());
+      await http.post('/auth/register').send(credentials).expect(201);
+      const login = await http.post('/auth/login').send(credentials);
+      return findCookie(login, 'accessToken');
+    };
+    const patch = (body: object, cookie = '') =>
+      request(app.getHttpServer())
+        .patch('/auth/me')
+        .set('Cookie', cookie)
+        .send(body);
+    const savedZone = async () =>
+      (await prisma.user.findFirstOrThrow()).timezone;
+
+    it('saves the timezone', async () => {
+      const cookie = await signIn();
+      expect(await savedZone()).toBeNull();
+
+      // Browsers can still report the older name.
+      for (const timezone of ['Asia/Kolkata', 'Asia/Calcutta', 'UTC']) {
+        await patch({ timezone }, cookie).expect(204);
+        expect(await savedZone()).toBe(timezone);
+      }
+    });
+
+    it.each([
+      {},
+      { timezone: 'Mars/Base' },
+      { timezone: '' },
+      { timezone: null },
+      { timezone: 'UTC', email: 'new@example.com' },
+    ])('refuses %j', async (body) => {
+      const cookie = await signIn();
+
+      await patch(body, cookie).expect(400);
+
+      expect(await savedZone()).toBeNull();
+    });
+
+    it('needs a login', () => patch({ timezone: 'UTC' }).expect(401));
+  });
 });

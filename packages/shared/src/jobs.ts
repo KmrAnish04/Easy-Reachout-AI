@@ -55,6 +55,10 @@ export const jobPersonRoleSchema = z.enum([
 ]);
 export type JobPersonRole = z.infer<typeof jobPersonRoleSchema>;
 
+/** Who added a job: the user in the app, or an AI agent through /mcp. */
+export const jobAddedBySchema = z.enum(['USER', 'AGENT']);
+export type JobAddedBy = z.infer<typeof jobAddedBySchema>;
+
 const LINK_MESSAGE = 'Enter a full link starting with http:// or https://';
 const PHONE_MESSAGE = 'Enter a valid phone number';
 
@@ -298,6 +302,7 @@ export const listJobsQuerySchema = z
     workMode: anyOf(jobWorkModeSchema),
     jobType: anyOf(jobTypeSchema),
     applyMethod: anyOf(jobApplyMethodTypeSchema),
+    addedBy: anyOf(jobAddedBySchema),
     /** Next step on or before this day. Send today for follow-ups due. */
     dueBy: z.preprocess(emptyToUndefined, dateOnlySchema.optional()),
     sort: z.preprocess(emptyToUndefined, jobSortSchema.default('createdAt')),
@@ -339,6 +344,7 @@ export const jobListItemSchema = z.object({
   nextStep: z.string().nullable(),
   nextStepDate: dateOnlySchema.nullable(),
   applyMethods: z.array(applyMethodResponse),
+  addedBy: jobAddedBySchema,
   createdAt: z.string().datetime(),
 });
 

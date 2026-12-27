@@ -9,5 +9,6 @@ import { JobsService } from './jobs.service';
   imports: [PrismaModule, AuthModule],
   controllers: [JobsController],
   providers: [JobsRepository, JobsService],
+  exports: [JobsService],
 })
 export class JobsModule {}

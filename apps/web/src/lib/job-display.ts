@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type {
+  JobAddedBy,
   JobApplyMethodType,
   JobPersonRole,
   JobSource,
@@ -120,6 +121,11 @@ export const JOB_TYPE_LABELS: Record<JobType, string> = {
   CONTRACT: 'Contract',
   INTERNSHIP: 'Internship',
   FREELANCE: 'Freelance',
+};
+
+export const ADDED_BY_LABELS: Record<JobAddedBy, string> = {
+  USER: 'You',
+  AGENT: 'Agent',
 };
 
 export const PERSON_ROLE_LABELS: Record<JobPersonRole, string> = {

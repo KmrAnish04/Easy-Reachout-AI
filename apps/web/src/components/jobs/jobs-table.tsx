@@ -13,7 +13,7 @@ import { formatDay, formatTime } from '@/lib/format-date';
 import { WORK_MODE_LABELS } from '@/lib/job-display';
 import { isFollowUpDue } from '@/lib/job-filters';
 import { cn } from '@/lib/utils';
-import { ApplyMethodIcon, JobSourceBadge } from './job-badges';
+import { AgentBadge, ApplyMethodIcon, JobSourceBadge } from './job-badges';
 import { JobStatusMenu, type ChangeStatus } from './job-status-menu';
 
 export const jobHref = ({ id }: Pick<JobListItem, 'id'>) => `/jobs/${id}`;
@@ -80,7 +80,12 @@ function WideJobs({ jobs, today, onStatusChange }: JobsProps) {
             <TableCell className="min-w-32 whitespace-normal wrap-anywhere">
               <NextStep job={job} today={today} />
             </TableCell>
-            <TableCell>{formatTime(job.createdAt)}</TableCell>
+            <TableCell>
+              <div className="flex flex-col items-start gap-1">
+                {formatTime(job.createdAt)}
+                {job.addedBy === 'AGENT' && <AgentBadge />}
+              </div>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -119,6 +124,7 @@ function NarrowJobs({ jobs, today, onStatusChange }: JobsProps) {
                   <span className="text-muted-foreground">
                     Added {formatTime(job.createdAt)}
                   </span>
+                  {job.addedBy === 'AGENT' && <AgentBadge />}
                 </div>
               </CardContent>
             </Card>

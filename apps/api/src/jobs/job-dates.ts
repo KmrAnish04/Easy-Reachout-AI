@@ -13,6 +13,13 @@ export function addDays(day: string, days: number): string {
   return toDay(date);
 }
 
+/** Today's date in a time zone, or in UTC if it isn't known. */
+export function todayIn(timeZone: string | null, now = new Date()): string {
+  if (!timeZone) return toDay(now);
+  // This locale writes dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now);
+}
+
 /**
  * Whether the browser's date can be right. Time zones put it at most one day
  * either side of the date in UTC, so anything further is a wrong clock.
