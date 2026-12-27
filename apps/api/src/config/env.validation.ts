@@ -17,6 +17,26 @@ const wholeNumber = z
   .regex(/^\d+$/, 'must be a whole number')
   .transform(Number);
 
+/**
+ * Secrets that .env.example has shown. They're public, so anyone could sign
+ * tokens with them. Values stay here after the example changes, because a
+ * copied .env can still have them.
+ */
+const PUBLISHED_SECRETS = [
+  'your-super-secret-jwt-key-min-32-characters-long-replace-this',
+  'your-different-refresh-secret-min-32-characters-long-replace-this',
+  'Xy9vK2mN8pQ4rS6tU7wV0xY1zA3bC5dE6fG8hI0jK2l=',
+];
+
+const jwtSecret = (name: string) =>
+  z
+    .string()
+    .min(32, `${name} must be at least 32 characters`)
+    .refine(
+      (value) => !PUBLISHED_SECRETS.includes(value.trim()),
+      'is an example value; generate one with: openssl rand -base64 32',
+    );
+
 const envObject = z.object({
   NODE_ENV: z
     .enum(['development', 'production', 'test'])
@@ -33,10 +53,8 @@ const envObject = z.object({
     .optional(),
   TRUST_PROXY_HOPS: wholeNumber.default('0'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
-  JWT_REFRESH_SECRET: z
-    .string()
-    .min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+  JWT_SECRET: jwtSecret('JWT_SECRET'),
+  JWT_REFRESH_SECRET: jwtSecret('JWT_REFRESH_SECRET'),
   AI_KEY_ENC_KEYS: z.string(),
   AI_KEY_ENC_ACTIVE_VERSION: z
     .string()
