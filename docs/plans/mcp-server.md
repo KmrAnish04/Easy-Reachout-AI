@@ -28,10 +28,10 @@ One step per session. The job tracker is merged into `development`.
 - **Done when:** e2e tests reject missing, wrong, expired and revoked tokens, and a token doesn't work on `/jobs`.
 
 ## Step 3: Access tokens (web)
-- [ ] Design the page first with the design command, and wait for approval before writing any code.
-- [ ] `/settings/access-tokens`: create with a name, permissions and expiry, copy once, list, revoke. Link it in the profile menu.
-- [ ] Suggest one token per app ("Claude web", "Claude Code"), so the history shows which one made a call.
-- [ ] Save the browser's timezone to your account. The API needs it to know "today" when Claude adds a job.
+- [x] Design the page first with the design command, and wait for approval before writing any code. Approved: https://claude.ai/artifact/LSFdbWhbPkm28jQLUo3YWQ
+- [x] `/settings/access-tokens`: create with a name, permissions and expiry, copy once, list, revoke. Link it in the profile menu.
+- [x] The user types their own name for a token; the form suggests none. The page advises one token per app, so the history shows which one made a call.
+- [x] Save the browser's timezone to your account. The API needs it to know "today" when Claude adds a job.
 - **Done when:** a `browser-test` run creates, copies and revokes a token, at desktop and phone width.
 
 ## Step 4: MCP endpoint, `search_jobs` and `add_job`

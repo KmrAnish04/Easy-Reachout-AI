@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
   Body,
   Req,
   Res,
@@ -17,6 +18,8 @@ import {
   loginSchema,
   RegisterInput,
   registerSchema,
+  UpdateMeInput,
+  updateMeSchema,
   UserResponse,
 } from '@easy-reachout-ai/shared';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -124,6 +127,21 @@ export class AuthController {
       id: request.user.id,
       email: request.user.email,
     };
+  }
+
+  /**
+   * Save the browser's timezone
+   * PATCH /auth/me
+   * @throws 400 Bad Request if there is no such timezone
+   */
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  updateCurrentUser(
+    @Req() request: AuthenticatedRequest,
+    @Body(new ZodValidationPipe(updateMeSchema)) body: UpdateMeInput,
+  ): Promise<void> {
+    return this.authService.setTimezone(request.user.id, body.timezone);
   }
 
   /**

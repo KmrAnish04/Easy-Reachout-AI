@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {
+  KeyRoundIcon,
   LogOutIcon,
   MonitorIcon,
   MoonIcon,
@@ -58,6 +59,10 @@ export function UserMenu() {
           <DropdownMenuItem render={<Link href="/settings/ai" />}>
             <SparklesIcon />
             AI settings
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/settings/access-tokens" />}>
+            <KeyRoundIcon />
+            Access tokens
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

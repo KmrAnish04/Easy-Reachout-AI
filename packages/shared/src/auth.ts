@@ -20,3 +20,22 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export const userSchema = z.object({ id: z.string(), email: z.string() });
 
 export type UserResponse = z.infer<typeof userSchema>;
+
+function isTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Body of PATCH /auth/me. */
+export const updateMeSchema = z
+  .object({
+    /** The browser's, such as "Asia/Kolkata". */
+    timezone: z.string().max(100).refine(isTimezone, 'Unknown timezone'),
+  })
+  .strict();
+
+export type UpdateMeInput = z.infer<typeof updateMeSchema>;

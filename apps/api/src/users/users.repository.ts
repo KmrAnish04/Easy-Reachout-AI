@@ -14,6 +14,11 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { email } });
   }
 
+  /** Does nothing if the user is gone. */
+  async setTimezone(id: string, timezone: string): Promise<void> {
+    await this.prisma.user.updateMany({ where: { id }, data: { timezone } });
+  }
+
   /** Throws `EmailTakenError`, also when two requests race for one email. */
   async create(data: { email: string; passwordHash: string }): Promise<User> {
     try {

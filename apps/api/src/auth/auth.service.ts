@@ -71,6 +71,11 @@ export class AuthService {
     };
   }
 
+  /** Tells the API which day "today" is for the user. */
+  setTimezone(userId: string, timezone: string): Promise<void> {
+    return this.users.setTimezone(userId, timezone);
+  }
+
   /**
    * Generate access token with 15-minute expiration
    * @param userId - User ID to include in token payload
