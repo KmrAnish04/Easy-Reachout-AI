@@ -3,7 +3,7 @@
     "shadcn": {
       "command": "npx",
       "args": [
-        "shadcn@latest",
+        "shadcn@4.24.1",
         "mcp",
         "--cwd",
         "apps/web"
@@ -14,7 +14,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "chrome-devtools-mcp@latest"
+        "chrome-devtools-mcp@1.17.0"
       ],
       "env": {}
     }
