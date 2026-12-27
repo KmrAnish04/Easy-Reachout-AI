@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import { AddressInfo } from 'net';
 import request from 'supertest';
 import { AccessTokensService } from '../src/access-tokens/access-tokens.service';
+import { RejectedCalls } from '../src/access-tokens/rejected-calls';
 import { AppModule } from '../src/app.module';
 import { addDays, todayIn } from '../src/jobs/job-dates';
 import { JobsService } from '../src/jobs/jobs.service';
@@ -155,6 +156,15 @@ describe('/mcp (e2e)', () => {
       await post(token).send(ping).expect(429);
       await post(other).send(ping).expect(200);
     });
+  });
+
+  it('answers 429 to an address that sent too many bad tokens', async () => {
+    jest.spyOn(app.get(RejectedCalls), 'isBlocked').mockReturnValue(true);
+
+    const response = await request(app.getHttpServer()).post('/mcp').send({});
+
+    expect(response.status).toBe(429);
+    expect(Number(response.headers['retry-after'])).toBeGreaterThan(0);
   });
 
   describe('permissions', () => {

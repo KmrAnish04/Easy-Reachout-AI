@@ -52,7 +52,8 @@ One step per session. The job tracker is merged into `development`.
 - **Done when:** e2e tests pass for every tool, and `browser-test` passes for the badge, filter and activity list.
 
 ## Step 6: Put it online and connect Claude
-- [ ] Limit calls to `/mcp` with a bad token by IP address. Today's limit counts by token, so rejected calls aren't limited.
+- [x] Limit calls to `/mcp` with a bad token: after 30 in a minute, that IP address has to wait for the minute to end.
+- [ ] Add `ngrok-policy.yml`, so a tunnel makes only `/mcp` public.
 - [ ] Set `TRUST_PROXY_HOPS` for the chosen host, and decide whether registration stays open.
 - [ ] You choose: a tunnel to your PC (quick, works only while it's on) or a deployed API (always on). The code is the same; only env vars and the address change. Claude needs public HTTPS on port 443.
 - [ ] Do the Supabase live setup first, so Claude works on your real jobs and they are backed up.
