@@ -1,4 +1,4 @@
-import { AppNav } from '@/components/AppNav';
+import { AppShell } from '@/components/layout/app-shell';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 
 export default function ProtectedLayout({
@@ -8,8 +8,7 @@ export default function ProtectedLayout({
 }) {
   return (
     <ProtectedRoute>
-      <AppNav />
-      {children}
+      <AppShell>{children}</AppShell>
     </ProtectedRoute>
   );
 }

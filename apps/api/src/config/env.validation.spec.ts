@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { validateEnv } from './env.validation';
 
 const aiKeys = {
@@ -269,6 +271,39 @@ describe('validateEnv', () => {
           validateEnv({ ...base, PLATFORM_AI_DAILY_CAP_USD }),
         ).toThrow('PLATFORM_AI_DAILY_CAP_USD: must be an amount');
       }
+    });
+
+    describe('with the secrets shown in .env.example', () => {
+      const example = readFileSync(
+        resolve(__dirname, '../../.env.example'),
+        'utf8',
+      );
+      const shown = [
+        ...example.matchAll(
+          /^(?:JWT_SECRET=|JWT_REFRESH_SECRET=|# Example output: )(.+?)\r?$/gm,
+        ),
+      ].map((match) => match[1]);
+
+      it('should find all three', () => expect(shown).toHaveLength(3));
+
+      it.each(['JWT_SECRET', 'JWT_REFRESH_SECRET'])(
+        'should reject them as %s in every environment, without printing them',
+        (name) => {
+          for (const value of shown) {
+            for (const NODE_ENV of ['development', 'production', 'test']) {
+              const validate = () =>
+                validateEnv({
+                  ...base,
+                  NODE_ENV,
+                  FRONTEND_URL: 'https://app.example.com',
+                  [name]: value,
+                });
+              expect(validate).toThrow(`${name}: is an example value`);
+              expect(validate).not.toThrow(value);
+            }
+          }
+        },
+      );
     });
 
     it('should reject identical JWT secrets without printing them', () => {

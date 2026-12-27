@@ -3,6 +3,7 @@
 
 # Claude
 .claude/
+.agents/
 
 # Dependencies
 node_modules/
@@ -43,3 +44,8 @@ pnpm-debug.log*
 apps/api/prisma/migrations/.env
 
 ai-config-plan-concerns.md
+
+# Design sync (scratch and build output)
+.ds-sync/
+ds-bundle/
+.design-sync/
