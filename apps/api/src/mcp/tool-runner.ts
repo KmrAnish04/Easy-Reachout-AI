@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { ZodError } from 'zod';
+import { ZodError, ZodIssue } from 'zod';
 import { McpCaller, McpTool, ToolError, ToolResult } from './tool';
 import { toLoggableInput, toLoggableText } from './tool-calls/to-loggable';
 import { ToolCallsRepository } from './tool-calls/tool-calls.repository';
@@ -25,6 +25,7 @@ export class ToolRunner {
 
     let result: ToolResult | undefined;
     let error: string | undefined;
+    let savedError: string | undefined;
     try {
       result = await runTool(caller, name, tool, input);
     } catch (thrown) {
@@ -33,6 +34,10 @@ export class ToolRunner {
         this.logger.error(`Tool call ${requestId} failed`, thrown);
         error = 'Something went wrong on the server. Try again later.';
       }
+      savedError =
+        thrown instanceof ZodError
+          ? describeIssues(thrown, withoutInput)
+          : error;
     }
 
     try {
@@ -44,7 +49,7 @@ export class ToolRunner {
         userAgent: caller.userAgent && toLoggableText(caller.userAgent),
         input: toLoggableInput(input),
         result: result?.outcome ?? 'failed',
-        error: error && toLoggableText(error, 500),
+        error: savedError && toLoggableText(savedError, 500),
         jobId: result?.jobId,
         durationMs: Date.now() - startedAt,
       });
@@ -88,15 +93,31 @@ async function runTool(
 function messageForAgent(error: unknown): string | undefined {
   if (error instanceof ToolError) return error.message;
   if (error instanceof ZodError) {
-    return error.issues
-      .map(({ path, message }) =>
-        path.length ? `${path.join('.')}: ${message}` : message,
-      )
-      .join('; ');
+    return describeIssues(error, ({ message }) => message);
   }
   if (error instanceof HttpException && error.getStatus() < 500) {
     const response = error.getResponse() as { message?: string | string[] };
     return [response.message ?? error.message].flat().join('; ');
   }
   return undefined;
+}
+
+function describeIssues(
+  { issues }: ZodError,
+  describe: (issue: ZodIssue) => string,
+): string {
+  return issues
+    .map((issue) =>
+      issue.path.length
+        ? `${issue.path.join('.')}: ${describe(issue)}`
+        : describe(issue),
+    )
+    .join('; ');
+}
+
+/** For the history: these two messages repeat input, which can be private. */
+function withoutInput({ code, message }: ZodIssue): string {
+  if (code === 'invalid_enum_value') return 'Not one of the allowed values';
+  if (code === 'unrecognized_keys') return 'Has fields this tool does not take';
+  return message;
 }

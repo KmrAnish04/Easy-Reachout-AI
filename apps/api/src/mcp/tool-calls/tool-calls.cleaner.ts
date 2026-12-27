@@ -18,11 +18,13 @@ export class ToolCallsCleaner implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly calls: ToolCallsRepository) {}
 
   onModuleInit() {
-    this.timer = setInterval(() => {
+    const clean = () => {
       this.clean().catch((error) =>
         this.logger.error('Cleaning up failed', error),
       );
-    }, HOUR_MS);
+    };
+    clean(); // the API may never stay up for an hour
+    this.timer = setInterval(clean, HOUR_MS);
     this.timer.unref(); // must not keep the process running by itself
   }
 

@@ -10,6 +10,7 @@ import {
 } from '@easy-reachout-ai/shared';
 import { z } from 'zod';
 import { JobsService } from '../../jobs/jobs.service';
+import { UsersRepository } from '../../users/users.repository';
 import { McpCaller, McpTool, ToolResult } from '../tool';
 import { toJobSummary } from './job-summary';
 
@@ -50,7 +51,10 @@ export class SearchJobsTool implements McpTool<typeof input> {
   readonly effect = 'reads';
   readonly input = input;
 
-  constructor(private readonly jobs: JobsService) {}
+  constructor(
+    private readonly jobs: JobsService,
+    private readonly users: UsersRepository,
+  ) {}
 
   async run(
     { user }: McpCaller,
@@ -60,10 +64,11 @@ export class SearchJobsTool implements McpTool<typeof input> {
       user.id,
       listJobsQuerySchema.parse({ q: query, ...filters }),
     );
+    const timeZone = await this.users.getTimezone(user.id);
     return {
       outcome: `found ${total}`,
       data: {
-        jobs: items.map(toJobSummary),
+        jobs: items.map((job) => toJobSummary(job, timeZone)),
         total,
         page,
         pages: Math.ceil(total / pageSize),
