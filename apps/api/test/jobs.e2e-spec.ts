@@ -6,13 +6,15 @@ import {
   JobListResponse,
   jobListSchema,
   jobSchema,
+  jobStatusSchema,
 } from '@easy-reachout-ai/shared';
 import { AppModule } from '../src/app.module';
+import { addDays, toDay } from '../src/jobs/job-dates';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { withoutAuthLimits } from './auth-limits';
 import { findCookie } from './cookies';
 
-const TODAY = '2026-12-28';
+const TODAY = toDay(new Date());
 
 describe('/jobs (e2e)', () => {
   let app: INestApplication;
@@ -63,11 +65,11 @@ describe('/jobs (e2e)', () => {
           .patch(`/jobs/${id}`)
           .set('Cookie', cookie)
           .send({ today: TODAY, ...body }),
-      setStatus: (id: string, status: string) =>
+      setStatus: (id: string, status: string, today = TODAY) =>
         http()
           .patch(`/jobs/${id}/status`)
           .set('Cookie', cookie)
-          .send({ status, today: TODAY }),
+          .send({ status, today }),
       remove: (id: string) =>
         http().delete(`/jobs/${id}`).set('Cookie', cookie),
     };
@@ -330,9 +332,9 @@ describe('/jobs (e2e)', () => {
 
     it("fills in the browser's date and a follow-up when applied", async () => {
       const expected = {
-        appliedDate: '2026-12-28',
+        appliedDate: TODAY,
         nextStep: 'Follow up',
-        nextStepDate: '2027-01-02',
+        nextStepDate: addDays(TODAY, 5),
       };
       const { body: job } = await user.add().expect(201);
 
@@ -353,6 +355,39 @@ describe('/jobs (e2e)', () => {
         status: 'APPLIED',
         appliedDate: TODAY,
       });
+    });
+
+    it('allows a move from any status to any other', async () => {
+      // On purpose: people misclick, and rejected or closed jobs do reopen.
+      const { body: job } = await user.add().expect(201);
+      const moves = jobStatusSchema.options.flatMap((from) =>
+        jobStatusSchema.options
+          .filter((to) => to !== from)
+          .flatMap((to) => [from, to]),
+      );
+
+      for (const status of moves) {
+        const { body } = await user.setStatus(job.id, status).expect(200);
+        expect(body.status).toBe(status);
+      }
+    });
+
+    it("refuses a today that can't be right, and changes nothing", async () => {
+      const { body: job } = await user.add().expect(201);
+      const today = addDays(TODAY, -30);
+
+      const responses = [
+        await user.add({ today }),
+        await user.update(job.id, { status: 'APPLIED', today }),
+        await user.setStatus(job.id, 'APPLIED', today),
+      ];
+
+      for (const { status, body } of responses) {
+        expect(status).toBe(400);
+        expect(body.message).toMatch(/date looks wrong/);
+      }
+      expect((await user.get(job.id).expect(200)).body).toEqual(job);
+      expect(await prisma.job.count()).toBe(1);
     });
 
     it('rejects an unknown status', async () => {

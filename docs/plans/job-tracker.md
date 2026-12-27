@@ -6,7 +6,7 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 
 ## Check these choices
 - Only the title is required.
-- Statuses: Saved, Applied, Interviewing, Offer, Rejected, Closed.
+- Statuses: Saved, Applied, Interviewing, Offer, Rejected, Closed. A job can move from any status to any other, because people misclick and rejected jobs can reopen.
 - A job can have several ways to apply: apply link, email, DM, WhatsApp, phone or other.
 - Each job has one next step with a date, such as "Follow up with Priya, 28 Dec".
 - Marking a job as applied fills in the date. If it has no next step, it also gets "Follow up" in 5 days. Moving it back to Saved the same day takes both away again.
@@ -29,7 +29,7 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - [x] List jobs with search, filters (including way to apply), sorting and pages.
 - [x] Change only the status, so the list can do it in one click. Every change is added to the history.
 - [x] Accept only links that start with `http://` or `https://`.
-- [x] Take "today" from the browser, because the server may still be on yesterday's date in India.
+- [x] Take "today" from the browser, because the server may still be on yesterday's date in India. Refuse it if it's more than a day from the server's date (UTC).
 - **Done when:** e2e tests pass, including a 404 for another user's job and one history row per status change.
 
 ## Step 4: App layout (shadcn/ui only)

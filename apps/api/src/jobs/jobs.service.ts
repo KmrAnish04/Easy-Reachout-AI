@@ -13,7 +13,7 @@ import {
   UpdateJobInput,
 } from '@easy-reachout-ai/shared';
 import { withAppliedDefaults } from './applied-defaults';
-import { toDate, toDay } from './job-dates';
+import { isPlausibleToday, toDate, toDay } from './job-dates';
 import {
   FullJob,
   JobChanges,
@@ -43,6 +43,7 @@ export class JobsService {
     userId: string,
     { today, ...input }: CreateJobInput,
   ): Promise<JobResponse> {
+    checkToday(today);
     const job = withAppliedDefaults(input, null, today);
     const saved = await this.jobs.create(userId, {
       ...job,
@@ -61,6 +62,7 @@ export class JobsService {
     id: string,
     input: UpdateJobInput,
   ): Promise<JobResponse> {
+    checkToday(input.today);
     const job = await this.jobs.update(userId, id, (current) =>
       toChanges(current, input),
     );
@@ -70,6 +72,14 @@ export class JobsService {
   async remove(userId: string, id: string): Promise<void> {
     const deleted = await this.jobs.deleteForUser(userId, id);
     if (!deleted) throw new NotFoundException('Job not found');
+  }
+}
+
+function checkToday(today: string): void {
+  if (!isPlausibleToday(today)) {
+    throw new BadRequestException(
+      "Your device's date looks wrong. Check it and try again.",
+    );
   }
 }
 

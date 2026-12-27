@@ -12,3 +12,12 @@ export function addDays(day: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days);
   return toDay(date);
 }
+
+/**
+ * Whether the browser's date can be right. Time zones put it at most one day
+ * either side of the date in UTC, so anything further is a wrong clock.
+ */
+export function isPlausibleToday(day: string, now = new Date()): boolean {
+  const utcToday = toDay(now);
+  return day >= addDays(utcToday, -1) && day <= addDays(utcToday, 1);
+}
