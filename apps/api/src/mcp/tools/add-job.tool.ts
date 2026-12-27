@@ -39,7 +39,8 @@ export class AddJobTool implements McpTool<typeof input> {
     { user }: McpCaller,
     { confirmedDifferentJob, ...job }: z.output<typeof input>,
   ): Promise<ToolResult> {
-    const today = todayIn(await this.users.getTimezone(user.id));
+    const timeZone = await this.users.getTimezone(user.id);
+    const today = todayIn(timeZone);
     const result = await this.jobs.createByAgent(
       user.id,
       // Also checks the rules that involve two fields.
@@ -55,7 +56,9 @@ export class AddJobTool implements McpTool<typeof input> {
           outcome,
           message:
             'Not saved. The user already has a job with this title and company. If you can’t tell whether it is the same one, ask the user. To save it as a different job, call add_job again with confirmedDifferentJob: true.',
-          existingJobs: result.jobs.map(toJobSummary),
+          existingJobs: result.jobs.map((found) =>
+            toJobSummary(found, timeZone),
+          ),
         },
       };
     }
@@ -67,7 +70,7 @@ export class AddJobTool implements McpTool<typeof input> {
           outcome === 'added'
             ? 'Saved.'
             : 'Nothing new was saved: the user already has this job, with the same link.',
-        job: toJobSummary(result.job),
+        job: toJobSummary(result.job, timeZone),
         link: `${this.config.get('FRONTEND_URL', { infer: true })}/jobs/${result.job.id}`,
       },
       jobId: result.job.id,

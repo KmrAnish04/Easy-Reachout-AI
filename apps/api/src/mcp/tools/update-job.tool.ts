@@ -59,7 +59,8 @@ export class UpdateJobTool implements McpTool<typeof input> {
       );
     }
 
-    const today = todayIn(await this.users.getTimezone(user.id));
+    const timeZone = await this.users.getTimezone(user.id);
+    const today = todayIn(timeZone);
     const job = await orJobNotFound(
       this.jobs.update(user.id, id, { ...fields, today }),
     );
@@ -67,7 +68,7 @@ export class UpdateJobTool implements McpTool<typeof input> {
       outcome: 'edited',
       data: {
         message: `Saved. Changed: ${sent.map(([name]) => name).join(', ')}.`,
-        job: toJobSummary(job),
+        job: toJobSummary(job, timeZone),
       },
       jobId: job.id,
     };

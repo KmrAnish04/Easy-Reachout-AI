@@ -29,13 +29,14 @@ export class ChangeStatusTool implements McpTool<typeof input> {
     { user }: McpCaller,
     { jobId: id, status }: z.output<typeof input>,
   ): Promise<ToolResult> {
-    const today = todayIn(await this.users.getTimezone(user.id));
+    const timeZone = await this.users.getTimezone(user.id);
+    const today = todayIn(timeZone);
     const job = await orJobNotFound(
       this.jobs.update(user.id, id, { status, today }),
     );
     return {
       outcome: job.status,
-      data: { message: 'Saved.', job: toJobSummary(job) },
+      data: { message: 'Saved.', job: toJobSummary(job, timeZone) },
       jobId: job.id,
     };
   }

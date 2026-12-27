@@ -1,7 +1,8 @@
 import { JobListItem } from '@easy-reachout-ai/shared';
+import { todayIn } from '../../jobs/job-dates';
 
 /** A job in a few lines, without the ways to apply. */
-export function toJobSummary(job: JobListItem) {
+export function toJobSummary(job: JobListItem, timeZone: string | null) {
   return {
     id: job.id,
     title: job.title,
@@ -15,6 +16,6 @@ export function toJobSummary(job: JobListItem) {
     appliedDate: job.appliedDate,
     nextStep: job.nextStep,
     nextStepDate: job.nextStepDate,
-    addedOn: job.createdAt.slice(0, 10),
+    addedOn: todayIn(timeZone, new Date(job.createdAt)),
   };
 }

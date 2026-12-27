@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import { AddressInfo } from 'net';
 import request from 'supertest';
 import { AccessTokensService } from '../src/access-tokens/access-tokens.service';
+import { RejectedCalls } from '../src/access-tokens/rejected-calls';
 import { AppModule } from '../src/app.module';
 import { addDays, todayIn } from '../src/jobs/job-dates';
 import { JobsService } from '../src/jobs/jobs.service';
@@ -157,6 +158,15 @@ describe('/mcp (e2e)', () => {
     });
   });
 
+  it('answers 429 to an address that sent too many bad tokens', async () => {
+    jest.spyOn(app.get(RejectedCalls), 'isBlocked').mockReturnValue(true);
+
+    const response = await request(app.getHttpServer()).post('/mcp').send({});
+
+    expect(response.status).toBe(429);
+    expect(Number(response.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
   describe('permissions', () => {
     it.each([
       [['jobs:read'], ['search_jobs', 'get_job']],
@@ -281,6 +291,23 @@ describe('/mcp (e2e)', () => {
       expect(applied.jobs).toMatchObject([{ title: 'A' }]);
       expect(naukri.jobs).toMatchObject([{ title: 'B' }]);
     });
+  });
+
+  it("gives the day a job was added in the user's own timezone", async () => {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { timezone: 'Asia/Kolkata' },
+    });
+    const agent = await connect();
+    const { job } = await agent.add();
+    await prisma.job.update({
+      where: { id: job.id },
+      data: { createdAt: new Date('2026-12-27T20:30:00Z') }, // 02:00 in India
+    });
+
+    const { jobs } = await agent.search();
+
+    expect(jobs[0].addedOn).toBe('2026-12-28');
   });
 
   describe('add_job', () => {
@@ -744,6 +771,24 @@ describe('/mcp (e2e)', () => {
       expect(rows).toContain('Backend Engineer');
       expect(rows).not.toMatch(/PRIVATE|98765|private@/);
       expect(rows).not.toContain(agent.token);
+    });
+
+    it('leaves private text out of the saved errors too', async () => {
+      const agent = await connect();
+      const wrongRole = await agent.add({
+        people: [{ name: 'Priya', role: 'PRIVATE +91 98765 43210' }],
+      });
+      await agent.add({ applyMethods: [{ type: 'private@example.com' }] });
+      await agent.add({ 'PRIVATE note': 'x' });
+
+      const rows = await history();
+
+      expect(wrongRole.error).toContain('PRIVATE'); // the agent sent it
+      expect(rows).toHaveLength(3);
+      expect(rows[0].error).toBe(
+        'people.0.role: Not one of the allowed values',
+      );
+      expect(JSON.stringify(rows)).not.toMatch(/PRIVATE|98765|private@/);
     });
 
     it('hides the details of an unexpected error from the agent', async () => {

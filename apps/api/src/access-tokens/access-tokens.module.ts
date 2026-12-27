@@ -5,11 +5,17 @@ import { AccessTokenGuard } from './access-token.guard';
 import { AccessTokensController } from './access-tokens.controller';
 import { AccessTokensRepository } from './access-tokens.repository';
 import { AccessTokensService } from './access-tokens.service';
+import { RejectedCalls } from './rejected-calls';
 
 @Module({
   imports: [PrismaModule, AuthModule],
   controllers: [AccessTokensController],
-  providers: [AccessTokensRepository, AccessTokensService, AccessTokenGuard],
-  exports: [AccessTokensService, AccessTokenGuard],
+  providers: [
+    AccessTokensRepository,
+    AccessTokensService,
+    AccessTokenGuard,
+    RejectedCalls,
+  ],
+  exports: [AccessTokensService, AccessTokenGuard, RejectedCalls],
 })
 export class AccessTokensModule {}
