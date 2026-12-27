@@ -54,5 +54,5 @@ Order: backend first (steps 1–3), then the app layout (step 4), then the job p
 - [x] `/jobs/[id]` shows all details, people and status history, with edit and delete.
 - [x] After adding or editing a job, go to this page instead of the edit page.
 - [x] Each way to apply has a button: open the link or profile, write the email, open the WhatsApp chat, or call.
-- [ ] Run `/code-review`, fix what it finds, and open a PR into `development`.
+- [x] Run `/code-review`, fix what it finds, and open a PR into `development`.
 - **Done when:** the job page passes `browser-test`, and the PR is open with lint and all tests passing.
