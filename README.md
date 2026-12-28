@@ -261,3 +261,19 @@ This is Milestone 1 - Project Setup. The foundation is complete with:
 ## License
 
 [Add your license here]
+
+## Releases and the live copy
+
+CI runs lint, all tests and a build on every pull request into `development` or `main`.
+
+To release, merge `development` into `main`, then tag that commit:
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The live copy is a separate clone with its own `.env` files and database. Run these there, never in your development folder:
+- `pnpm live:update v1.0.0`: back up, switch to that version, build, migrate and restart. Use an older version to go back; database changes stay.
+- `pnpm live:start` / `pnpm live:stop`: start or stop the app. Logs are in `logs/`.
+- `pnpm live:backup`: save the database to `EasyReachOut-backups` in OneDrive, or to `LIVE_BACKUP_DIR`. The last 30 are kept. Needs Docker.
+- `pnpm live:tunnel`: make only `/mcp` public through ngrok.
