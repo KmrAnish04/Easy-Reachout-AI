@@ -47,6 +47,8 @@ describe('User Model (e2e)', () => {
     });
 
     it('should auto-populate createdAt timestamp', async () => {
+      // The database has its own clock and rounds to a millisecond.
+      const margin = 1000;
       const beforeCreate = new Date();
       const user = await prisma.user.create({
         data: {
@@ -57,10 +59,10 @@ describe('User Model (e2e)', () => {
       const afterCreate = new Date();
 
       expect(user.createdAt.getTime()).toBeGreaterThanOrEqual(
-        beforeCreate.getTime(),
+        beforeCreate.getTime() - margin,
       );
       expect(user.createdAt.getTime()).toBeLessThanOrEqual(
-        afterCreate.getTime(),
+        afterCreate.getTime() + margin,
       );
     });
 

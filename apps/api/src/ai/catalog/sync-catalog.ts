@@ -6,6 +6,10 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { Catalog, CatalogPrice, catalog } from './catalog';
 
+// Many queries in one transaction: Prisma's default of 5 seconds can be too
+// short for a database that isn't on this computer.
+const TRANSACTION = { maxWait: 10_000, timeout: 60_000 };
+
 export interface SyncReport {
   /** `provider/apiModelId` of every price row added. */
   newPrices: string[];
@@ -70,7 +74,7 @@ export async function syncCatalog(
     }
 
     return { newPrices, ...(await findMissing(tx, source)) };
-  });
+  }, TRANSACTION);
 }
 
 /** Price rows are never updated: a changed price is a new row. */
