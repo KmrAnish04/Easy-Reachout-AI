@@ -1,0 +1,34 @@
+{
+  "name": "easyreachout-ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel -r dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "tunnel": "ngrok http 3001 --traffic-policy-file ngrok-policy.yml",
+    "live:update": "node scripts/live.mjs update",
+    "live:start": "node scripts/live.mjs start",
+    "live:stop": "node scripts/live.mjs stop",
+    "live:backup": "node scripts/live.mjs backup",
+    "live:tunnel": "ngrok http 3101 --traffic-policy-file ngrok-policy.yml",
+    "db:up": "docker-compose up -d",
+    "db:down": "docker-compose down",
+    "db:migrate": "pnpm --filter api prisma:migrate",
+    "db:studio": "pnpm --filter api prisma:studio"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.50.0",
+    "eslint-config-prettier": "^9.0.0",
+    "eslint-plugin-prettier": "^5.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}

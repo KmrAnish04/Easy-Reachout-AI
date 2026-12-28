@@ -1,0 +1,13 @@
+{
+  // For lint only: unlike tsconfig.json it covers the tests too, and its
+  // rootDir allows the shared package's source.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "noEmit": true,
+    "rootDir": "../.."
+  },
+  "include": ["src/**/*", "test/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

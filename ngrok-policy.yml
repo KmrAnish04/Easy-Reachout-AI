@@ -1,0 +1,15 @@
+# Lets the internet reach only /mcp through ngrok. Without this file, login,
+# registration and the rest of the API would be public too.
+#
+#   ngrok http 3001 --traffic-policy-file ngrok-policy.yml
+#
+# Set TRUST_PROXY_HOPS=1 in apps/api/.env while you use it, so limits count each
+# caller's own IP address.
+on_http_request:
+  - name: Only /mcp
+    expressions:
+      - "req.url.path != '/mcp'"
+    actions:
+      - type: deny
+        config:
+          status_code: 404
