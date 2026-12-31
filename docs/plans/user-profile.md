@@ -81,8 +81,9 @@ The names below live once in `packages/shared`. The API, the web pages and the a
 - **Done when:** the migration runs on a fresh database and on one with users in it, deleting a user deletes the whole profile, and existing tests pass.
 
 ## Step 2: API for single facts
-- [ ] Section names and schemas in `packages/shared`. Move the text, link, phone and date checks out of `jobs.ts` into a shared file first, so both use the same ones.
-- [ ] `apps/api/src/profile/`: read and change `contact`, `summary`, `preferences`, `screening`, `pay` and `demographics`, each on its own. A field that isn't sent stays as it is; null clears it.
+- [x] Section names and schemas in `packages/shared`. Move the text, link, phone and date checks out of `jobs.ts` into a shared file first, so both use the same ones.
+- [x] `apps/api/src/profile/`: read and change `contact`, `summary`, `preferences`, `screening`, `pay` and `demographics`, each on its own. A field that isn't sent stays as it is; null clears it.
+- [x] Added while building: an answer and "prefer not to say" replace each other, so the last one sent wins. Clearing a field also takes back "prefer not to say". Sending both for one field is refused.
 - **Done when:** e2e tests pass, including a user with no profile yet and "not answered" staying different from "no".
 
 ## Step 3: API for lists

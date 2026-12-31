@@ -1,4 +1,18 @@
 import { z } from 'zod';
+import {
+  dateOnlySchema,
+  email,
+  httpLink,
+  isHttpLink,
+  isPhone,
+  LINK_MESSAGE,
+  optional,
+  phone,
+  PHONE_MESSAGE,
+  requiredText,
+  text,
+  withoutRepeats,
+} from './fields';
 
 export const jobStatusSchema = z.enum([
   'SAVED',
@@ -59,55 +73,6 @@ export type JobPersonRole = z.infer<typeof jobPersonRoleSchema>;
 export const jobAddedBySchema = z.enum(['USER', 'AGENT']);
 export type JobAddedBy = z.infer<typeof jobAddedBySchema>;
 
-const LINK_MESSAGE = 'Enter a full link starting with http:// or https://';
-const PHONE_MESSAGE = 'Enter a valid phone number';
-
-const text = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Use at most ${max} characters`)
-    // Postgres can't store this character.
-    .refine((value) => !value.includes('\0'), 'Has an invalid character');
-
-const requiredText = (max: number, message: string) =>
-  text(max).refine((value) => value !== '', message);
-
-/** Lets a form send an empty input: '' and a missing field become null. */
-const optional = <T extends z.ZodTypeAny>(schema: T) =>
-  z.preprocess(
-    (value) =>
-      value === undefined || (typeof value === 'string' && !value.trim())
-        ? null
-        : value,
-    schema.nullable(),
-  ) as z.ZodEffects<
-    z.ZodNullable<T>,
-    z.output<T> | null,
-    z.input<T> | null | undefined
-  >;
-
-// Other schemes, such as javascript:, would run code when the link is clicked.
-const isHttpLink = (value: string) =>
-  /^https?:\/\//i.test(value) && z.string().url().safeParse(value).success;
-
-const isPhone = (value: string) =>
-  /^\+?[\d\s().-]+$/.test(value) && value.replace(/\D/g, '').length >= 6;
-
-const httpLink = text(2000).refine(isHttpLink, LINK_MESSAGE);
-const email = text(254).pipe(z.string().email('Invalid email format'));
-const phone = text(40).refine(isPhone, PHONE_MESSAGE);
-
-/** A calendar day with no time or time zone, as YYYY-MM-DD. */
-export const dateOnlySchema = z.string().refine((value) => {
-  if (!/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(value)) return false;
-  // Catches days that don't exist, such as 30 February.
-  const date = new Date(`${value}T00:00:00Z`);
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
-}, 'Enter a valid date (YYYY-MM-DD)');
-
 /** What is wrong with this way to apply, or null if it's fine. */
 function applyValueError(
   type: JobApplyMethodType,
@@ -165,15 +130,6 @@ const experienceYears = z
   .min(0, 'Use 0 or more')
   .max(60, 'Use 60 or less');
 
-/** Drops repeats, ignoring capitals, and keeps the first spelling. */
-const uniqueSkills = (skills: string[]) => {
-  const seen = new Set<string>();
-  return skills.filter((skill) => {
-    const key = skill.toLowerCase();
-    return seen.has(key) ? false : seen.add(key);
-  });
-};
-
 const jobFields = z
   .object({
     title: requiredText(200, 'Enter a job title'),
@@ -188,7 +144,7 @@ const jobFields = z
       .array(requiredText(50, 'Enter a skill'))
       .max(50, 'Use at most 50 skills')
       .default([])
-      .transform(uniqueSkills),
+      .transform(withoutRepeats),
     deadline: optional(dateOnlySchema),
     postUrl: optional(httpLink),
     source: optional(jobSourceSchema),
