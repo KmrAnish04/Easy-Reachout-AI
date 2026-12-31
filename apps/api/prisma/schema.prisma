@@ -29,6 +29,21 @@ model User {
   accessTokens AccessToken[]
   mcpToolCalls McpToolCall[]
 
+  profile            UserProfile?
+  privateDetails     UserPrivateDetails?
+  links              UserLink[]
+  targetRoles        UserTargetRole[]
+  skills             UserSkill[]
+  experiences        UserExperience[]
+  projects           UserProject[]
+  educations         UserEducation[]
+  certifications     UserCertification[]
+  achievements       UserAchievement[]
+  languages          UserLanguage[]
+  workAuthorizations UserWorkAuthorization[]
+  savedAnswers       UserSavedAnswer[]
+  references         UserReference[]
+
   @@index([email])
   @@map("users")
 }
@@ -479,4 +494,422 @@ model McpToolCall {
   @@index([userId, createdAt])
   @@index([createdAt])
   @@map("mcp_tool_calls")
+}
+
+// ---------------------------------------------------------------------------
+// User profile (docs/plans/user-profile.md)
+// Null, or an empty list, means "not answered". It never means "no", so yes/no
+// answers have no default. Countries are ISO codes such as "IN". `position` is
+// the user's own order.
+// ---------------------------------------------------------------------------
+
+enum UserLinkType {
+  LINKEDIN
+  GITHUB
+  PORTFOLIO
+  LEETCODE
+  OTHER
+}
+
+enum UserSkillCategory {
+  LANGUAGE
+  FRAMEWORK
+  DATABASE
+  CLOUD
+  TOOL
+  CONCEPT
+  SOFT_SKILL
+  OTHER
+}
+
+enum UserSkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum UserEducationLevel {
+  CLASS_10
+  CLASS_12
+  DIPLOMA
+  BACHELORS
+  MASTERS
+  DOCTORATE
+  OTHER
+}
+
+enum UserAchievementType {
+  AWARD
+  PUBLICATION
+  PATENT
+  TALK
+  OPEN_SOURCE
+  VOLUNTEERING
+  OTHER
+}
+
+enum UserLanguageLevel {
+  BASIC
+  CONVERSATIONAL
+  PROFESSIONAL
+  FLUENT
+  NATIVE
+}
+
+enum UserWorkAuthorizationStatus {
+  CITIZEN
+  PERMANENT_RESIDENT
+  VISA
+  NOT_AUTHORIZED
+}
+
+enum UserPayPeriod {
+  YEAR
+  MONTH
+  DAY
+  HOUR
+}
+
+enum UserDemographicField {
+  DATE_OF_BIRTH
+  GENDER
+  PRONOUNS
+  ETHNICITY
+  VETERAN
+  DISABILITY
+  ORIENTATION
+}
+
+// Single facts. There is no row until the user saves the first one.
+model UserProfile {
+  userId    String   @id @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // contact
+  legalFirstName   String? @map("legal_first_name")
+  legalLastName    String? @map("legal_last_name")
+  preferredName    String? @map("preferred_name")
+  applicationEmail String? @map("application_email") @db.Citext // may differ from the login
+  phone            String?
+  street           String?
+  city             String?
+  state            String?
+  postalCode       String? @map("postal_code")
+  country          String?
+
+  // summary
+  headline String?
+  summary  String?
+
+  // preferences
+  jobTypes          JobType[]     @default([]) @map("job_types")
+  workModes         JobWorkMode[] @default([]) @map("work_modes")
+  cities            String[]      @default([])
+  willingToRelocate Boolean?      @map("willing_to_relocate")
+  maxOfficeDays     Int?          @map("max_office_days") // per week
+  maxTravelPercent  Int?          @map("max_travel_percent")
+  willingToDoShifts Boolean?      @map("willing_to_do_shifts") // night or rotating
+  willingToBeOnCall Boolean?      @map("willing_to_be_on_call")
+  noticePeriodDays  Int?          @map("notice_period_days") // 0: can start at once
+  lastWorkingDay    DateTime?     @map("last_working_day") @db.Date
+  earliestStart     DateTime?     @map("earliest_start") @db.Date
+  companiesToAvoid  String[]      @default([]) @map("companies_to_avoid")
+
+  // screening
+  isOver18                 Boolean? @map("is_over_18")
+  over18Details            String?  @map("over_18_details")
+  hasNonCompete            Boolean? @map("has_non_compete")
+  nonCompeteDetails        String?  @map("non_compete_details")
+  isGovernmentOfficial     Boolean? @map("is_government_official")
+  governmentDetails        String?  @map("government_details")
+  acceptsBackgroundCheck   Boolean? @map("accepts_background_check")
+  backgroundCheckDetails   String?  @map("background_check_details")
+  hasDrivingLicence        Boolean? @map("has_driving_licence")
+  drivingLicenceDetails    String?  @map("driving_licence_details")
+  hasSecurityClearance     Boolean? @map("has_security_clearance")
+  securityClearanceDetails String?  @map("security_clearance_details")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+// Kept out of user_profiles, so reading the profile can't return it by
+// accident. CHECK (in migration SQL): a declined field has no value.
+model UserPrivateDetails {
+  userId    String   @id @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // pay: every amount is in this currency, for this period
+  currentFixedPay    Decimal?       @map("current_fixed_pay") @db.Decimal(14, 2)
+  currentVariablePay Decimal?       @map("current_variable_pay") @db.Decimal(14, 2)
+  expectedPay        Decimal?       @map("expected_pay") @db.Decimal(14, 2)
+  minimumPay         Decimal?       @map("minimum_pay") @db.Decimal(14, 2)
+  payCurrency        String?        @map("pay_currency") // ISO code, e.g. "INR"
+  payPeriod          UserPayPeriod? @map("pay_period")
+
+  // demographics: free text where the choices differ between countries
+  dateOfBirth          DateTime?              @map("date_of_birth") @db.Date
+  gender               String?
+  pronouns             String?
+  ethnicity            String?
+  isVeteran            Boolean?               @map("is_veteran")
+  hasDisability        Boolean?               @map("has_disability")
+  orientation          String?
+  declinedDemographics UserDemographicField[] @default([]) @map("declined_demographics") // "prefer not to say"
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_private_details")
+}
+
+model UserLink {
+  id       String       @id @default(cuid())
+  userId   String       @map("user_id")
+  type     UserLinkType
+  label    String? // names a link of type OTHER
+  url      String
+  position Int          @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_links")
+}
+
+model UserTargetRole {
+  id       String  @id @default(cuid())
+  userId   String  @map("user_id")
+  title    String // e.g. "Backend Engineer"
+  headline String? // null: use the general one
+  summary  String?
+  position Int     @default(0) // the priority: 0 comes first
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_target_roles")
+}
+
+// Years and last used are calculated from the linked jobs, never stored.
+model UserSkill {
+  id            String             @id @default(cuid())
+  userId        String             @map("user_id")
+  name          String             @db.Citext // so other capitals aren't a new skill
+  category      UserSkillCategory?
+  level         UserSkillLevel?
+  yearsOverride Decimal?           @map("years_override") @db.Decimal(3, 1) // used instead of the calculated years
+  position      Int                @default(0)
+
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  experiences UserExperienceSkill[]
+  projects    UserProjectSkill[]
+
+  @@unique([userId, name])
+  @@map("user_skills")
+}
+
+// CHECK (in migration SQL): start <= end, and a current job has no end. A job
+// that isn't current and has no end is missing its end date.
+model UserExperience {
+  id               String       @id @default(cuid())
+  userId           String       @map("user_id")
+  company          String
+  title            String
+  jobType          JobType?     @map("job_type")
+  location         String?
+  workMode         JobWorkMode? @map("work_mode")
+  startDate        DateTime?    @map("start_date") @db.Date
+  endDate          DateTime?    @map("end_date") @db.Date
+  isCurrent        Boolean      @default(false) @map("is_current")
+  description      String?
+  reasonForLeaving String?      @map("reason_for_leaving")
+  position         Int          @default(0)
+
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills     UserExperienceSkill[]
+  highlights UserHighlight[]
+
+  @@index([userId])
+  @@map("user_experiences")
+}
+
+// CHECK (in migration SQL): the same as for experience.
+model UserProject {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  name        String
+  role        String?
+  links       String[]  @default([])
+  startDate   DateTime? @map("start_date") @db.Date
+  endDate     DateTime? @map("end_date") @db.Date
+  isCurrent   Boolean   @default(false) @map("is_current")
+  description String?
+  position    Int       @default(0)
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills     UserProjectSkill[]
+  highlights UserHighlight[]
+
+  @@index([userId])
+  @@map("user_projects")
+}
+
+model UserExperienceSkill {
+  experienceId String @map("experience_id")
+  skillId      String @map("skill_id")
+
+  experience UserExperience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  skill      UserSkill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([experienceId, skillId])
+  @@index([skillId])
+  @@map("user_experience_skills")
+}
+
+model UserProjectSkill {
+  projectId String @map("project_id")
+  skillId   String @map("skill_id")
+
+  project UserProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  skill   UserSkill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, skillId])
+  @@index([skillId])
+  @@map("user_project_skills")
+}
+
+// One achievement under a job or a project, which also says whose it is.
+// CHECK (in migration SQL): exactly one of experience_id and project_id.
+model UserHighlight {
+  id           String  @id @default(cuid())
+  experienceId String? @map("experience_id")
+  projectId    String? @map("project_id")
+  text         String
+  position     Int     @default(0)
+
+  experience UserExperience? @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  project    UserProject?    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId])
+  @@index([projectId])
+  @@map("user_highlights")
+}
+
+// CHECK (in migration SQL): start <= end.
+model UserEducation {
+  id         String              @id @default(cuid())
+  userId     String              @map("user_id")
+  level      UserEducationLevel?
+  school     String
+  degree     String?
+  field      String?
+  startDate  DateTime?           @map("start_date") @db.Date
+  endDate    DateTime?           @map("end_date") @db.Date // in the future: expected graduation
+  grade      String? // e.g. "8.4" or "First class"
+  gradeScale String?             @map("grade_scale") // e.g. "10" or "percent"
+  position   Int                 @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_educations")
+}
+
+// CHECK (in migration SQL): issued <= expires.
+model UserCertification {
+  id           String    @id @default(cuid())
+  userId       String    @map("user_id")
+  name         String
+  issuer       String?
+  issuedDate   DateTime? @map("issued_date") @db.Date
+  expiryDate   DateTime? @map("expiry_date") @db.Date
+  credentialId String?   @map("credential_id") // the issuer's ID for it
+  url          String?
+  position     Int       @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_certifications")
+}
+
+model UserAchievement {
+  id           String              @id @default(cuid())
+  userId       String              @map("user_id")
+  type         UserAchievementType
+  title        String
+  organization String? // who gave, published or hosted it
+  date         DateTime?           @db.Date
+  url          String?
+  description  String?
+  position     Int                 @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_achievements")
+}
+
+model UserLanguage {
+  id       String             @id @default(cuid())
+  userId   String             @map("user_id")
+  name     String             @db.Citext
+  level    UserLanguageLevel?
+  position Int                @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@map("user_languages")
+}
+
+model UserWorkAuthorization {
+  id                    String                       @id @default(cuid())
+  userId                String                       @map("user_id")
+  country               String
+  status                UserWorkAuthorizationStatus?
+  visaType              String?                      @map("visa_type")
+  expiryDate            DateTime?                    @map("expiry_date") @db.Date
+  needsSponsorshipNow   Boolean?                     @map("needs_sponsorship_now")
+  needsSponsorshipLater Boolean?                     @map("needs_sponsorship_later")
+  position              Int                          @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, country])
+  @@map("user_work_authorizations")
+}
+
+model UserSavedAnswer {
+  id       String @id @default(cuid())
+  userId   String @map("user_id")
+  question String
+  answer   String
+  position Int    @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_saved_answers")
+}
+
+// Other people's contact details: private, like user_private_details.
+model UserReference {
+  id           String  @id @default(cuid())
+  userId       String  @map("user_id")
+  name         String
+  relationship String?
+  company      String?
+  email        String? @db.Citext
+  phone        String?
+  position     Int     @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_references")
 }
