@@ -23,4 +23,5 @@ export * from './jobs';
 export * from './permissions';
 export * from './profile';
 export * from './profile-lists';
+export * from './profile-reader';
 export * from './tool-calls';

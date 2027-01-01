@@ -52,6 +52,20 @@ export class ProfileListsService {
     return rows.map((row) => toEntry[section](row));
   }
 
+  /** Only the jobs or projects where at least one of these skills was used. */
+  async listUsing<S extends SectionWithHighlights>(
+    section: S,
+    userId: string,
+    skillIds: string[],
+  ): Promise<ProfileEntry[S][]> {
+    const rows = await this.lists.listUsing(section, userId, skillIds);
+    return rows.map((row) => toEntry[section](row));
+  }
+
+  count(section: ProfileListSection, userId: string): Promise<number> {
+    return this.lists.count(section, { userId });
+  }
+
   async add<S extends ProfileListSection>(
     section: S,
     userId: string,

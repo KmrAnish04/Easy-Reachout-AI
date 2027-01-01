@@ -110,3 +110,11 @@ export const listOf = <T extends z.ZodType<string>>(
     z.output<T>[],
     z.input<T>[] | null | undefined
   >;
+
+/** One or more values: `?status=SAVED,APPLIED` or `?status=SAVED&status=…`. */
+export const anyOf = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess(
+    (value) =>
+      typeof value === 'string' ? value.split(',').filter(Boolean) : value,
+    z.array(schema).max(20).default([]),
+  );

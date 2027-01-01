@@ -95,9 +95,14 @@ The names below live once in `packages/shared`. The API, the web pages and the a
 - **Done when:** e2e tests pass for every list, including another user's entries giving a 404.
 
 ## Step 4: `ProfileReader`
-- [ ] Calculate total years and years per skill, with unit tests for overlapping jobs, gaps, a current job and internships.
-- [ ] The overview, chosen sections, and the skill filter.
-- [ ] Private sections are returned only when the caller is allowed them. Otherwise the answer says so, instead of looking empty.
+- [x] Calculate total years and years per skill, with unit tests for overlapping jobs, gaps, a current job and internships.
+- [x] The overview, chosen sections, and the skill filter.
+- [x] Private sections are returned only when the caller is allowed them. Otherwise the answer says so, instead of looking empty.
+- [x] Added while building: `GET /profile` (overview) and `GET /profile/sections?sections=…&skills=…`, so the web app uses the same reader. Users see their own private sections.
+- [x] Added while building: a job with a missing date isn't counted, and its id is returned, so the years are never guessed. Years are null when nothing is known, and 0 for someone with only internships.
+- [x] Added while building: "last used" also looks at projects, but years come only from jobs. A job whose last day is still ahead, as in a notice period, is a current job. There can be more than one.
+- [x] Added while building: the skill filter names skills that aren't in the profile, so "no such skill" isn't read as "no experience".
+- [x] Added while building: in the overview, "prefer not to say" counts as answered, and the details of a screening answer are never "missing".
 - **Done when:** tests show that only the requested sections are loaded from the database.
 
 ## Step 5: Design

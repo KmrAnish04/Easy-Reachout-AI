@@ -694,7 +694,8 @@ model UserTargetRole {
   @@map("user_target_roles")
 }
 
-// Years and last used are calculated from the linked jobs, never stored.
+// Years are calculated from the linked jobs, and last used from the linked jobs
+// and projects. Neither is stored.
 model UserSkill {
   id            String             @id @default(cuid())
   userId        String             @map("user_id")

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  anyOf,
   dateOnlySchema,
   email,
   httpLink,
@@ -239,14 +240,6 @@ export const jobSortSchema = z.enum([
 export type JobSort = z.infer<typeof jobSortSchema>;
 
 const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value);
-
-/** One or more values: `?status=SAVED,APPLIED` or `?status=SAVED&status=…`. */
-const anyOf = <T extends z.ZodTypeAny>(schema: T) =>
-  z.preprocess(
-    (value) =>
-      typeof value === 'string' ? value.split(',').filter(Boolean) : value,
-    z.array(schema).max(20).default([]),
-  );
 
 /** Query of GET /jobs. */
 export const listJobsQuerySchema = z

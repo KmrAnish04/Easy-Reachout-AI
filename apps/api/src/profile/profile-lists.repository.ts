@@ -4,6 +4,7 @@ import {
   highlightSchema,
   ProfileListSection,
   profileEntryFields as fields,
+  SectionWithHighlights,
 } from '@easy-reachout-ai/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { columnsOf } from './columns-of';
@@ -114,7 +115,14 @@ export interface EntryLinks {
   projects?: { projectId: string }[];
 }
 
-type Where = ListOwner & { id?: string | { in: string[] } };
+/** Jobs or projects where at least one of these skills was used. */
+interface UsedSkills {
+  skills: { some: { skillId: { in: string[] } } };
+}
+
+type Where = ListOwner & {
+  id?: string | { in: string[] };
+} & Partial<UsedSkills>;
 
 /** The calls used below. They work the same on every one of the tables. */
 interface EntryTable<Row> {
@@ -146,6 +154,23 @@ export class ProfileListsRepository {
     return new ProfileLists(this.prisma).all(list, owner);
   }
 
+  /** Only the jobs or projects where at least one of these skills was used. */
+  listUsing<S extends SectionWithHighlights>(
+    section: S,
+    userId: string,
+    skillIds: string[],
+  ): Promise<EntryRow<S>[]> {
+    return new ProfileLists(this.prisma).all(
+      section,
+      { userId },
+      { skills: { some: { skillId: { in: skillIds } } } },
+    );
+  }
+
+  count(list: ListName, owner: ListOwner): Promise<number> {
+    return new ProfileLists(this.prisma).count(list, owner);
+  }
+
   /**
    * Runs one change at a time per user, and saves nothing if it throws. Throws
    * `DuplicateEntryError` for a skill, language or country saved twice.
@@ -172,9 +197,13 @@ export class ProfileListsRepository {
 export class ProfileLists {
   constructor(private readonly db: Prisma.TransactionClient) {}
 
-  all<L extends ListName>(list: L, owner: ListOwner): Promise<EntryRow<L>[]> {
+  all<L extends ListName>(
+    list: L,
+    owner: ListOwner,
+    usedSkills?: UsedSkills,
+  ): Promise<EntryRow<L>[]> {
     return this.table(list).findMany({
-      where: owner,
+      where: { ...owner, ...usedSkills },
       select: selects[list],
       orderBy: byPosition,
     });
@@ -189,6 +218,10 @@ export class ProfileLists {
       where: { ...owner, id },
       select: selects[list],
     });
+  }
+
+  count(list: ListName, owner: ListOwner): Promise<number> {
+    return this.table(list).count({ where: owner });
   }
 
   /** Whether all of these are in this owner's list. Each id is given once. */

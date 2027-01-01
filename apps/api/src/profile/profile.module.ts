@@ -7,15 +7,24 @@ import { ProfileFactsService } from './profile-facts.service';
 import { profileListControllers } from './profile-lists.controller';
 import { ProfileListsRepository } from './profile-lists.repository';
 import { ProfileListsService } from './profile-lists.service';
+import { ProfileReader } from './profile-reader';
+import { ProfileReaderController } from './profile-reader.controller';
+import { ProfileReaderRepository } from './profile-reader.repository';
 
 @Module({
   imports: [PrismaModule, AuthModule],
-  controllers: [ProfileFactsController, ...profileListControllers],
+  controllers: [
+    ProfileReaderController,
+    ProfileFactsController,
+    ...profileListControllers,
+  ],
   providers: [
     ProfileFactsRepository,
     ProfileFactsService,
     ProfileListsRepository,
     ProfileListsService,
+    ProfileReaderRepository,
+    ProfileReader,
   ],
 })
 export class ProfileModule {}
