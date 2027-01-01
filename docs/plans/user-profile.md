@@ -106,15 +106,17 @@ The names below live once in `packages/shared`. The API, the web pages and the a
 - **Done when:** tests show that only the requested sections are loaded from the database.
 
 ## Step 5: Design
-- [ ] Design the profile pages with the design command, at desktop and phone width, and wait for approval.
+- [x] Design the profile pages with the design command, at desktop and phone width, and wait for approval. Approved: https://claude.ai/artifact/53aMtm5x4bd3W4SJJfQuSD
 - **Done when:** you approve the design, and its link is added here.
 
 ## Step 6: Web, the career sections
-- [ ] `/profile`, linked in the sidebar: an overview showing what's filled in and what's missing.
-- [ ] Pages for summary, target roles, skills, experience, projects, education, certifications, achievements and languages. Each section saves on its own.
+- [x] `/profile`, linked in the sidebar: an overview showing what's filled in and what's missing.
+- [x] Pages for summary, target roles, skills, experience, projects, education, certifications, achievements and languages. Each section saves on its own.
 - **Done when:** a `browser-test` run adds a job with skills and highlights, and the skill shows the right years.
 
 ## Step 7: Web, the application sections
+- [ ] Link these sections from the overview and the section menu. Step 6 lists them on the overview without links: give each one a `slug` in `components/profile/sections.ts`.
+- [ ] The "Start here" card for new users, as designed. It moved here from step 6 because everything it links to is built in this step.
 - [ ] Pages for contact, links, preferences, work authorization, screening, saved answers, pay, demographics and references.
 - [ ] Private sections explain who can read them. Demographics start empty and are never required.
 - [ ] Yes/no questions have three states: yes, no, not answered.

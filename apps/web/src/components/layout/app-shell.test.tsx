@@ -41,6 +41,8 @@ describe('AppShell', () => {
     ['/jobs', 'Jobs'],
     ['/jobs/abc/edit', 'Jobs'],
     ['/jobs/new', 'Add job'],
+    ['/profile', 'Profile'],
+    ['/profile/experience/new', 'Profile'],
   ])('marks the current link on %s', (path, label) => {
     renderAt(path);
     const nav = within(screen.getByRole('navigation', { name: 'Main' }));

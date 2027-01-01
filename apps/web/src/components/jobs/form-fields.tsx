@@ -69,6 +69,7 @@ export function TextareaField({
   value,
   onChange,
   error,
+  description,
 }: TextProps) {
   return (
     <Field invalid={!!error} className={className}>
@@ -81,6 +82,7 @@ export function TextareaField({
         // It grows with the text; a long description scrolls instead.
         className="max-h-96 min-h-28"
       />
+      {description && <FieldDescription>{description}</FieldDescription>}
       <FieldError>{error}</FieldError>
     </Field>
   );

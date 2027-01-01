@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BriefcaseIcon, PlusIcon } from 'lucide-react';
+import { BriefcaseIcon, PlusIcon, UserRoundIcon } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -30,6 +30,13 @@ const LINKS = [
     label: 'Add job',
     icon: PlusIcon,
     isCurrent: (path: string) => path === ADD_JOB,
+  },
+  {
+    href: '/profile',
+    label: 'Profile',
+    icon: UserRoundIcon,
+    isCurrent: (path: string) =>
+      path === '/profile' || path.startsWith('/profile/'),
   },
 ];
 
