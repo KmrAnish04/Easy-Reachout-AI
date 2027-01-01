@@ -42,6 +42,33 @@ export const httpLink = text(2000).refine(isHttpLink, LINK_MESSAGE);
 export const email = text(254).pipe(z.string().email('Invalid email format'));
 export const phone = text(40).refine(isPhone, PHONE_MESSAGE);
 
+/** True, false, or null for "not answered". */
+export const yesNo = optional(z.boolean());
+
+/** The usual code for a country: "in" gives IN, and UK gives GB. */
+function toCountryCode(value: string): string | null {
+  if (!/^[a-z]{2}$/i.test(value)) return null;
+  const { region } = new Intl.Locale('und', { region: value });
+  const names = new Intl.DisplayNames('en', {
+    type: 'region',
+    fallback: 'none',
+  });
+  return region && names.of(region) ? region : null;
+}
+
+export const country = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    const code = toCountryCode(value);
+    if (code) return code;
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Enter a two-letter country code, such as IN',
+    });
+    return z.NEVER;
+  });
+
 /** A calendar day with no time or time zone, as YYYY-MM-DD. */
 export const dateOnlySchema = z.string().refine((value) => {
   if (!/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(value)) return false;
@@ -60,3 +87,26 @@ export const withoutRepeats = <T extends string>(values: T[]): T[] => {
     return seen.has(key) ? false : seen.add(key);
   });
 };
+
+/** For values where capitals matter, such as links and ids. */
+export const withoutExactRepeats = <T extends string>(values: T[]): T[] => [
+  ...new Set(values),
+];
+
+/** A list where empty means "not answered", so null and missing become []. */
+export const listOf = <T extends z.ZodType<string>>(
+  item: T,
+  max: number,
+  dropRepeats: <V extends string>(values: V[]) => V[] = withoutRepeats,
+) =>
+  z.preprocess(
+    (value) => value ?? [],
+    z
+      .array(item)
+      .max(max, `Use at most ${max}`)
+      .transform((values): z.output<T>[] => dropRepeats(values)),
+  ) as z.ZodEffects<
+    z.ZodTypeAny,
+    z.output<T>[],
+    z.input<T>[] | null | undefined
+  >;

@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import {
+  country,
   dateOnlySchema,
   email,
+  listOf,
   optional,
   phone,
   requiredText,
   text,
-  withoutRepeats,
+  yesNo,
 } from './fields';
 import { jobTypeSchema, jobWorkModeSchema } from './jobs';
 
@@ -47,20 +49,6 @@ export const demographicFieldSchema = z.enum([
 ]);
 export type DemographicField = z.infer<typeof demographicFieldSchema>;
 
-/** A list where empty means "not answered", so null and missing become []. */
-const listOf = <T extends z.ZodType<string>>(item: T, max: number) =>
-  z.preprocess(
-    (value) => value ?? [],
-    z
-      .array(item)
-      .max(max, `Use at most ${max}`)
-      .transform((values): z.output<T>[] => withoutRepeats(values)),
-  ) as z.ZodEffects<
-    z.ZodTypeAny,
-    z.output<T>[],
-    z.input<T>[] | null | undefined
-  >;
-
 const wholeNumber = (max: number) =>
   z
     .number({ invalid_type_error: 'Use a whole number' })
@@ -78,30 +66,6 @@ const amount = z
     'Use at most 2 decimals',
   );
 
-/** The usual code for a country: "in" gives IN, and UK gives GB. */
-function toCountryCode(value: string): string | null {
-  if (!/^[a-z]{2}$/i.test(value)) return null;
-  const { region } = new Intl.Locale('und', { region: value });
-  const names = new Intl.DisplayNames('en', {
-    type: 'region',
-    fallback: 'none',
-  });
-  return region && names.of(region) ? region : null;
-}
-
-const country = z
-  .string()
-  .trim()
-  .transform((value, ctx) => {
-    const code = toCountryCode(value);
-    if (code) return code;
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'Enter a two-letter country code, such as IN',
-    });
-    return z.NEVER;
-  });
-
 const currency = z
   .string()
   .trim()
@@ -116,7 +80,6 @@ const dateOfBirth = dateOnlySchema.refine(
   'Enter a date in the past',
 );
 
-const yesNo = optional(z.boolean());
 const details = optional(text(1000));
 
 /**

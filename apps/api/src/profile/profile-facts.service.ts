@@ -5,12 +5,11 @@ import {
   ProfileFacts,
   profileFactSchemas,
 } from '@easy-reachout-ai/shared';
-import { z } from 'zod';
 import { toDate, toDay } from '../jobs/job-dates';
+import { columnsOf } from './columns-of';
 import { withDeclined } from './declined-demographics';
 import { ProfileFactsRepository } from './profile-facts.repository';
 
-// The columns of a section have the same names as its fields.
 const contact = columnsOf(profileFactSchemas.contact);
 const summary = columnsOf(profileFactSchemas.summary);
 const preferences = columnsOf(profileFactSchemas.preferences);
@@ -116,14 +115,6 @@ export class ProfileFactsService {
     );
     return toDemographics(saved);
   }
-}
-
-function columnsOf<T extends z.ZodRawShape>(
-  schema: z.ZodObject<T, 'strict'>,
-): { [K in keyof T]: true } {
-  return Object.fromEntries(
-    Object.keys(schema.shape).map((field) => [field, true]),
-  ) as { [K in keyof T]: true };
 }
 
 function toPreferences(

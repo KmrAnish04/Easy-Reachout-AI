@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DemographicField } from '@easy-reachout-ai/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { lockUser } from './lock-user';
 
 /** Only what is set gets changed. */
 export type ProfileChanges = Omit<
@@ -71,10 +72,8 @@ export class ProfileFactsRepository {
     select: S,
   ): Promise<PrivateDetailsRow<S>> {
     return this.prisma.$transaction(async (tx) => {
-      // One at a time per user, so nothing changes between reading and saving.
-      // It locks the user because the details may not have a row yet.
-      await tx.$queryRaw`
-        SELECT 1 FROM "users" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
+      // Not the details themselves, because they may not have a row yet.
+      await lockUser(tx, userId);
       const saved = await tx.userPrivateDetails.findUnique({
         where: { userId },
         select: { declinedDemographics: true },

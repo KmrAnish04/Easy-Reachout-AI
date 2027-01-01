@@ -87,8 +87,11 @@ The names below live once in `packages/shared`. The API, the web pages and the a
 - **Done when:** e2e tests pass, including a user with no profile yet and "not answered" staying different from "no".
 
 ## Step 3: API for lists
-- [ ] Add, edit, delete and reorder entries in every list section, one entry at a time. Lists are never replaced whole, so links to skills survive.
-- [ ] Refuse a skill, job or project that belongs to another user.
+- [x] Add, edit, delete and reorder entries in every list section, one entry at a time. Lists are never replaced whole, so links to skills survive.
+- [x] Refuse a skill, job or project that belongs to another user.
+- [x] Added while building: a new entry goes at the end, and reordering moves one entry to a position. Highlights work the same way, under their own job or project.
+- [x] Added while building: where a skill was used can be changed from the skill, or from the job or project. An edit that doesn't mention it leaves it alone.
+- [x] Added while building: a skill, language or country that is already there gives a 409. An end date on a current job or project is refused, not removed.
 - **Done when:** e2e tests pass for every list, including another user's entries giving a 404.
 
 ## Step 4: `ProfileReader`
