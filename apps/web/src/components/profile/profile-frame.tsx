@@ -48,10 +48,7 @@ function SectionMenu({ pathname }: { pathname: string }) {
         Profile
       </Link>
       {(Object.keys(SECTION_GROUPS) as SectionGroup[]).map((group) => {
-        const sections = SECTIONS.filter(
-          (info) => info.group === group && info.slug,
-        );
-        if (!sections.length) return null;
+        const sections = SECTIONS.filter((info) => info.group === group);
         return (
           <div key={group} className="flex flex-col">
             <span className="flex items-center gap-1.5 px-3 pb-1 text-xs text-muted-foreground">

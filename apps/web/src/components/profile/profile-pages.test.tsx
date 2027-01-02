@@ -98,9 +98,9 @@ describe('ProfileOverviewPanel', () => {
     expect(screen.getByRole('link', { name: /Languages/ })).toHaveTextContent(
       'Nothing yet',
     );
-    // Its page comes in the next step, so there's nothing to link to.
-    expect(screen.getByText('Missing: street')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Contact/ })).toBeNull();
+    const contact = screen.getByRole('link', { name: /Contact/ });
+    expect(contact).toHaveTextContent('Missing: street');
+    expect(contact).toHaveAttribute('href', '/profile/contact');
     expect(await screen.findByText('4 years')).toBeInTheDocument();
   });
 });

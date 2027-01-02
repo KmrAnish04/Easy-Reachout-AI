@@ -5,8 +5,6 @@ import type { ProfileEntry } from '@easy-reachout-ai/shared';
 import { Badge } from '@/components/ui/badge';
 import {
   ACHIEVEMENT_TYPE_LABELS,
-  countOf,
-  DAY_MS,
   describePeriod,
   EDUCATION_LEVEL_LABELS,
   formatMonth,
@@ -14,26 +12,30 @@ import {
   LANGUAGE_LEVEL_LABELS,
 } from '@/lib/profile-display';
 import { getToday } from '@/lib/today';
+import { APPLICATION_LISTS } from './application-lists';
 import type { FieldInfo } from './entry-fields';
 import { EntryList } from './entry-list';
 import { EntryText } from './entry-text';
+import { ExpiryBadge } from './expiry-badge';
 import { LoadState } from './load-state';
 import { SimpleEntryForm } from './simple-entry-form';
 import { useSections } from './use-sections';
 
 type SimpleSection =
+  | keyof typeof APPLICATION_LISTS
   | 'target_roles'
   | 'education'
   | 'certifications'
   | 'achievements'
   | 'languages';
 
-interface SimpleList<T> {
+export interface SimpleList<T> {
   title: string;
   description?: string;
   addLabel: string;
   empty: { title: string; description: string };
   deleteNote: string;
+  deleteTitle?: (entry: T) => string;
   fields: FieldInfo[];
   nameOf: (entry: T) => string;
   renderEntry: (entry: T, index: number) => ReactNode;
@@ -57,6 +59,8 @@ const nameEducation = ({
   school;
 
 const LISTS: { [S in SimpleSection]: SimpleList<ProfileEntry[S]> } = {
+  ...APPLICATION_LISTS,
+
   target_roles: {
     title: 'Roles you want',
     description: 'In order of priority. The first matters most.',
@@ -264,22 +268,6 @@ const describeGrade = (grade: string, scale: string | null) => {
   if (!scale) return grade;
   return /^\d/.test(scale) ? `${grade} out of ${scale}` : `${grade} ${scale}`;
 };
-
-const WARN_DAYS = 60;
-
-function ExpiryBadge({ day }: { day: string | null }) {
-  if (!day) return null;
-  const daysLeft = Math.round(
-    (Date.parse(day) - Date.parse(getToday())) / DAY_MS,
-  );
-  if (daysLeft < 0) return <Badge variant="secondary">Expired</Badge>;
-  if (daysLeft > WARN_DAYS) return null;
-  return (
-    <Badge variant="warning">
-      {daysLeft ? `Expires in ${countOf(daysLeft, 'day')}` : 'Expires today'}
-    </Badge>
-  );
-}
 
 /** A section whose entries are only fields, so they all work the same way. */
 export function SimpleListPanel<S extends SimpleSection>({

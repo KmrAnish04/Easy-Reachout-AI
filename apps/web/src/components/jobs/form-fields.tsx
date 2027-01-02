@@ -97,6 +97,7 @@ export function SelectField<T extends string>({
   onChange,
   emptyLabel,
   autoFocus,
+  error,
 }: CommonProps & {
   value: T;
   options: Partial<Record<T, string>>;
@@ -104,9 +105,10 @@ export function SelectField<T extends string>({
   /** Adds a choice for '' with this text. */
   emptyLabel?: string;
   autoFocus?: boolean;
+  error?: string;
 }) {
   return (
-    <Field className={className}>
+    <Field invalid={!!error} className={className}>
       <FieldLabel htmlFor={fieldId(name)}>{label}</FieldLabel>
       <NativeSelect
         id={fieldId(name)}
@@ -114,6 +116,7 @@ export function SelectField<T extends string>({
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
         autoFocus={autoFocus}
+        aria-invalid={!!error || undefined}
       >
         {emptyLabel && (
           <NativeSelectOption value="">{emptyLabel}</NativeSelectOption>
@@ -124,6 +127,7 @@ export function SelectField<T extends string>({
           </NativeSelectOption>
         ))}
       </NativeSelect>
+      <FieldError>{error}</FieldError>
     </Field>
   );
 }

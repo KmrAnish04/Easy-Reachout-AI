@@ -8,10 +8,10 @@ interface SectionInfo {
   group: SectionGroup;
   /** Under the name in the overview. Sections with single facts say what's missing. */
   hint?: string;
-  /** The last part of its address. Without it, the page doesn't exist yet. */
-  slug?: string;
+  /** The last part of its address. */
+  slug: string;
   /** Under the title of its page. */
-  intro?: string;
+  intro: string;
 }
 
 export const SECTION_GROUPS: Record<
@@ -109,39 +109,76 @@ export const SECTIONS: readonly SectionInfo[] = [
     slug: 'languages',
     intro: 'The ones you speak. Programming languages go in Skills.',
   },
-  { section: 'contact', label: 'Contact', group: 'applications' },
+  {
+    section: 'contact',
+    label: 'Contact',
+    group: 'applications',
+    slug: 'contact',
+    intro: 'As it should appear on applications.',
+  },
   {
     section: 'links',
     label: 'Links',
     group: 'applications',
     hint: 'LinkedIn, GitHub, portfolio',
+    slug: 'links',
+    intro: 'Almost every form asks for LinkedIn.',
   },
-  { section: 'preferences', label: 'Preferences', group: 'applications' },
+  {
+    section: 'preferences',
+    label: 'Preferences',
+    group: 'applications',
+    slug: 'preferences',
+    intro: 'Used to score jobs, and to answer forms.',
+  },
   {
     section: 'work_authorization',
     label: 'Work authorization',
     group: 'applications',
     hint: 'Where you can work, and sponsorship',
+    slug: 'work-authorization',
+    intro:
+      "Most forms ask if you can work in the job's country. Add one entry for each.",
   },
-  { section: 'screening', label: 'Screening questions', group: 'applications' },
+  {
+    section: 'screening',
+    label: 'Screening questions',
+    group: 'applications',
+    slug: 'screening',
+    intro:
+      '"Not answered" is not the same as "No". Agents ask you instead of guessing.',
+  },
   {
     section: 'saved_answers',
     label: 'Saved answers',
     group: 'applications',
     hint: 'For questions you get again and again',
+    slug: 'saved-answers',
+    intro:
+      'Write it once. Applications reuse it when a form asks something similar.',
   },
-  { section: 'pay', label: 'Pay', group: 'private' },
+  {
+    section: 'pay',
+    label: 'Pay',
+    group: 'private',
+    slug: 'pay',
+    intro: 'All amounts use the same currency and period.',
+  },
   {
     section: 'demographics',
     label: 'Demographics',
     group: 'private',
     hint: 'Never required',
+    slug: 'demographics',
+    intro: 'Never required. Companies ask for this to report on diversity.',
   },
   {
     section: 'references',
     label: 'References',
     group: 'private',
     hint: 'People who can vouch for you',
+    slug: 'references',
+    intro: "Ask them first. These are other people's details.",
   },
 ];
 

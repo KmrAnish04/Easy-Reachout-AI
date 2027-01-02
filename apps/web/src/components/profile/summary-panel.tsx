@@ -1,9 +1,6 @@
 'use client';
 
-import {
-  updateProfileFactSchemas,
-  type ProfileContent,
-} from '@easy-reachout-ai/shared';
+import type { ProfileContent } from '@easy-reachout-ai/shared';
 import {
   Card,
   CardContent,
@@ -11,17 +8,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { updateProfileFacts } from '@/lib/profile-api';
 import { describeYears, joinParts } from '@/lib/profile-display';
-import {
-  EntryFields,
-  toEntryInput,
-  toFormValues,
-  type FieldInfo,
-} from './entry-fields';
-import { FormShell } from './form-shell';
+import { EntryFields, type FieldInfo } from './entry-fields';
+import { FactsCard, useFactsForm } from './facts-form';
 import { LoadState } from './load-state';
-import { findErrors, useProfileForm } from './use-profile-form';
 import { useSections } from './use-sections';
 
 const FIELDS: FieldInfo[] = [
@@ -48,41 +38,16 @@ function SummaryForm({
   summary,
   refresh,
 }: SummaryProps & { refresh: () => Promise<void> }) {
-  const form = useProfileForm({
-    initial: toFormValues(FIELDS, summary),
-    check: (values) =>
-      findErrors(
-        updateProfileFactSchemas.summary,
-        toEntryInput(FIELDS, values),
-      ),
-    save: async (values, changed) => {
-      const changes = Object.entries(values).filter(([name]) =>
-        changed.has(name),
-      );
-      if (!changes.length) return;
-      await updateProfileFacts('summary', Object.fromEntries(changes));
-      await refresh();
-    },
-  });
-
+  const form = useFactsForm('summary', FIELDS, summary, refresh);
   return (
-    <Card>
-      <CardContent>
-        <FormShell
-          form={form}
-          label="Summary"
-          saveLabel="Save changes"
-          showsSaved
-        >
-          <EntryFields
-            fields={FIELDS}
-            values={form.values}
-            errors={form.errors}
-            onChange={form.change}
-          />
-        </FormShell>
-      </CardContent>
-    </Card>
+    <FactsCard form={form} label="Summary">
+      <EntryFields
+        fields={FIELDS}
+        values={form.values}
+        errors={form.errors}
+        onChange={form.change}
+      />
+    </FactsCard>
   );
 }
 

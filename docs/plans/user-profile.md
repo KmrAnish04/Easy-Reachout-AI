@@ -115,11 +115,13 @@ The names below live once in `packages/shared`. The API, the web pages and the a
 - **Done when:** a `browser-test` run adds a job with skills and highlights, and the skill shows the right years.
 
 ## Step 7: Web, the application sections
-- [ ] Link these sections from the overview and the section menu. Step 6 lists them on the overview without links: give each one a `slug` in `components/profile/sections.ts`.
-- [ ] The "Start here" card for new users, as designed. It moved here from step 6 because everything it links to is built in this step.
-- [ ] Pages for contact, links, preferences, work authorization, screening, saved answers, pay, demographics and references.
-- [ ] Private sections explain who can read them. Demographics start empty and are never required.
-- [ ] Yes/no questions have three states: yes, no, not answered.
+- [x] Link these sections from the overview and the section menu. Step 6 lists them on the overview without links: give each one a `slug` in `components/profile/sections.ts`.
+- [x] The "Start here" card for new users, as designed. It moved here from step 6 because everything it links to is built in this step.
+- [x] Pages for contact, links, preferences, work authorization, screening, saved answers, pay, demographics and references.
+- [x] Private sections explain who can read them. Demographics start empty and are never required.
+- [x] Yes/no questions have three states: yes, no, not answered.
+- [x] Added while building: "Start here" lists only what is still missing, and goes away once its four items are done. It counts any link, because the overview doesn't say which kind it is.
+- [x] Added while building: amounts can have commas, as in 22,00,000. Countries and currencies are chosen from full lists.
 - **Done when:** a `browser-test` run passes for each page, at desktop and phone width.
 
 ## Step 8: Let Claude read it

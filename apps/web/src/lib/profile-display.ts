@@ -2,8 +2,11 @@ import type {
   AchievementType,
   EducationLevel,
   LanguageLevel,
+  LinkType,
+  PayPeriod,
   SkillCategory,
   SkillLevel,
+  WorkAuthorizationStatus,
 } from '@easy-reachout-ai/shared';
 import { getToday } from './today';
 
@@ -52,6 +55,58 @@ export const LANGUAGE_LEVEL_LABELS: Record<LanguageLevel, string> = {
   FLUENT: 'Fluent',
   NATIVE: 'Native',
 };
+
+export const LINK_TYPE_LABELS: Record<LinkType, string> = {
+  LINKEDIN: 'LinkedIn',
+  GITHUB: 'GitHub',
+  PORTFOLIO: 'Portfolio',
+  LEETCODE: 'LeetCode',
+  OTHER: 'Other',
+};
+
+export const WORK_AUTHORIZATION_LABELS: Record<
+  WorkAuthorizationStatus,
+  string
+> = {
+  CITIZEN: 'Citizen',
+  PERMANENT_RESIDENT: 'Permanent resident',
+  VISA: 'Visa',
+  NOT_AUTHORIZED: 'Not authorized',
+};
+
+export const PAY_PERIOD_LABELS: Record<PayPeriod, string> = {
+  YEAR: 'A year',
+  MONTH: 'A month',
+  DAY: 'A day',
+  HOUR: 'An hour',
+};
+
+const currencyNames = new Intl.DisplayNames('en', { type: 'currency' });
+
+/** The code comes first, so typing "INR" in a select finds it. */
+export const CURRENCY_LABELS: Record<string, string> = Object.fromEntries(
+  Intl.supportedValuesOf('currency').map((code) => [
+    code,
+    `${code}, ${currencyNames.of(code)}`,
+  ]),
+);
+
+/** Null is "not answered", so it's never shown as a no. */
+export function describeSponsorship({
+  needsSponsorshipNow: now,
+  needsSponsorshipLater: later,
+}: {
+  needsSponsorshipNow: boolean | null;
+  needsSponsorshipLater: boolean | null;
+}): string {
+  if (now === null && later === null) return 'Sponsorship not answered';
+  const need = (isNeeded: boolean) =>
+    isNeeded ? 'Needs sponsorship' : 'No sponsorship needed';
+  if (now === null) return `${need(later === true)} later`;
+  if (later === null) return `${need(now)} now`;
+  if (now === later) return `${need(now)}, now ${now ? 'and' : 'or'} later`;
+  return `${need(now)} now, but ${later ? 'needed' : 'not'} later`;
+}
 
 const monthFormat = new Intl.DateTimeFormat('en-GB', {
   month: 'short',

@@ -10,6 +10,7 @@ import {
   EntryFields,
   toEntryInput,
   toFormValues,
+  withEmptyErrors,
   type FieldInfo,
 } from './entry-fields';
 import type { EntryFormProps } from './entry-list';
@@ -48,7 +49,12 @@ export function SimpleEntryForm({
   const schema: z.ZodTypeAny = createProfileEntrySchemas[section];
   const form = useProfileForm({
     initial: toFormValues(fields, entry),
-    check: (values) => findErrors(schema, toEntryInput(fields, values)),
+    check: (values) =>
+      withEmptyErrors(
+        fields,
+        values,
+        findErrors(schema, toEntryInput(fields, values)),
+      ),
     save: async (values, changed) => {
       await saveEntry(
         section,

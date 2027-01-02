@@ -27,6 +27,7 @@ import {
   SECTIONS,
   type SectionGroup,
 } from './sections';
+import { StartCard } from './start-card';
 
 const loadGlance = (signal: AbortSignal) =>
   getProfileSections(['contact', 'summary'], signal);
@@ -44,6 +45,7 @@ export function ProfileOverviewPanel() {
   return (
     <>
       {glance && <GlanceCard {...glance} />}
+      <StartCard sections={overview.sections} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {card('career')}
         <div className="flex min-w-0 flex-col gap-4">
@@ -129,7 +131,7 @@ function GroupCard({
             if (!state) return null;
             return (
               <li key={info.section}>
-                <SectionRow href={info.slug && `/profile/${info.slug}`}>
+                <SectionRow href={`/profile/${info.slug}`}>
                   <span className="flex justify-between gap-3">
                     <span className="font-medium">{info.label}</span>
                     <span className="shrink-0 text-muted-foreground tabular-nums">
@@ -150,23 +152,13 @@ function GroupCard({
   );
 }
 
-function SectionRow({
-  href,
-  children,
-}: {
-  href?: string;
-  children: ReactNode;
-}) {
-  const content = (
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</span>
-  );
-  if (!href) return <div className="flex py-3">{content}</div>;
+function SectionRow({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
       className="-mx-3 flex items-center gap-3 rounded-lg px-3 py-3 hover:bg-muted"
     >
-      {content}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</span>
       <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
     </Link>
   );

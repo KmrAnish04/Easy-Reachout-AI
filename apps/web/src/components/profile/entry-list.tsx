@@ -69,6 +69,8 @@ interface EntryListProps<T extends { id: string }> {
   nameOf: (entry: T) => string;
   /** What else happens when this entry is deleted. */
   deleteNote: string;
+  /** Without it, the question has the entry's name. */
+  deleteTitle?: (entry: T) => string;
   renderEntry: (entry: T, index: number) => ReactNode;
   /** Opens in the list. Without it, `path` has pages to add and edit. */
   renderForm?: (props: EntryFormProps<T>) => ReactNode;
@@ -87,6 +89,7 @@ export function EntryList<T extends { id: string }>({
   error,
   nameOf,
   deleteNote,
+  deleteTitle,
   renderEntry,
   renderForm,
   path,
@@ -288,7 +291,7 @@ export function EntryList<T extends { id: string }>({
         </CardContent>
         {deleting && (
           <DeleteDialog
-            name={nameOf(deleting)}
+            title={deleteTitle?.(deleting) ?? `Delete ${nameOf(deleting)}?`}
             note={deleteNote}
             onDelete={async () => {
               await deleteProfileEntry(section, deleting.id);
@@ -309,12 +312,12 @@ export function EntryList<T extends { id: string }>({
 }
 
 function DeleteDialog({
-  name,
+  title,
   note,
   onDelete,
   onClose,
 }: {
-  name: string;
+  title: string;
   note: string;
   onDelete: () => Promise<void>;
   onClose: (isDeleted: boolean) => void;
@@ -341,9 +344,7 @@ function DeleteDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="wrap-anywhere">
-            Delete {name}?
-          </AlertDialogTitle>
+          <AlertDialogTitle className="wrap-anywhere">{title}</AlertDialogTitle>
           <AlertDialogDescription>
             {note} {"You can't undo this."}
           </AlertDialogDescription>
